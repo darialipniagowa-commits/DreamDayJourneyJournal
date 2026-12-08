@@ -1,0 +1,853 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dream Day Journey Journal</title>
+<style>
+:root{--ink:#30271e;--muted:#66594c;--wine:#633443;--line:#ddcfbd;--paper:#fffaf0;--gold:#ab8753}
+*{box-sizing:border-box}body{margin:0;background:#f3ece1;color:var(--ink);font:16px system-ui,sans-serif}
+header,main{max-width:1180px;margin:auto;padding:20px clamp(16px,4vw,48px)}
+header{padding-top:36px}h1,h2,h3,.serif{font-family:Georgia,serif;font-weight:normal}h1{font-size:clamp(35px,6vw,64px);margin:0 0 18px;color:var(--wine)}h2{font-size:28px;margin:0 0 18px}
+nav,.actions{display:flex;flex-wrap:wrap;gap:8px}button,select,input,textarea{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:9px 13px;background:var(--paper);color:var(--ink)}button:hover{border-color:var(--wine)}button[aria-pressed=true],.primary{background:var(--wine);color:white;border-color:var(--wine)}button:disabled{opacity:.5;cursor:default}
+main{display:grid;grid-template-columns:minmax(245px,1fr) minmax(0,1.7fr);gap:22px;align-items:start}
+.editor,.preview{background:var(--paper);padding:clamp(15px,3vw,26px);border:1px solid var(--line);border-radius:14px;min-width:0}
+label{display:block;color:var(--muted);margin:0 0 12px}input:not([type=file]),textarea,select{display:block;width:100%;margin-top:5px;border:1px solid var(--line);border-radius:6px;padding:8px;background:#fffdf9;color:var(--ink)}textarea{resize:vertical;min-height:84px}small,.hint{color:var(--muted)}.hint{margin:.5em 0 1em}.actions{margin-top:16px}
+.sheet{padding:clamp(14px,4vw,35px);background:#fffaf0;border:4px double var(--gold);text-align:center;overflow-wrap:anywhere;print-color-adjust:exact;-webkit-print-color-adjust:exact}.sheet h2{color:var(--wine);font-size:clamp(26px,4vw,42px);margin:10px 0}.sheet p{white-space:pre-wrap}.ornament{color:var(--gold);letter-spacing:.5em}.invitation{padding-block:46px}.names{font-size:clamp(30px,5vw,57px);color:var(--wine);margin:18px 0}.cards,.quest{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card,.slot{border:1px solid var(--gold);padding:12px;break-inside:avoid}.card{min-height:25mm;display:grid;place-items:center;font:23px Georgia,serif}.slot p{margin:0 0 8px}.photo{width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;background:#f0e5d6;display:grid;place-items:center;color:var(--muted);margin-bottom:8px}.slot:nth-child(3n) .photo{aspect-ratio:1/1}.upload{font-size:13px;border:1px solid var(--line);cursor:pointer;padding:7px;margin:0}.upload input{position:absolute;width:1px;height:1px;opacity:0}.upload:focus-within{outline:2px solid var(--wine)}
+.tabletop{background:#e8d8be;border:1px solid var(--gold);padding:10px;color:#4b3324}.cross,.end,.head{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;padding:7px}.seat{padding:4px 7px;border-radius:4px;background:#f0e4d3;font-size:14px}.stem{display:grid;grid-template-columns:minmax(0,1fr) minmax(34px,.5fr) minmax(0,1fr);gap:5px}.stem .tabletop{grid-column:2;grid-row:1 / span var(--rows)}.stem .seat{align-self:center}.menu{list-style:none;padding:0;text-align:left}.menu li{display:flex;align-items:baseline;gap:12px;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);break-inside:avoid}.menu strong{text-align:right}.status{min-height:1.3em;font-size:14px;color:var(--wine)}
+@media(max-width:720px){main{grid-template-columns:1fr}}
+@media print{@page{margin:12mm}body{background:white}header,.editor,.actions,.status,.upload,.screen{display:none!important}main,.preview{display:block;margin:0;padding:0;border:0;max-width:none}.sheet{padding:12mm}.sheet,.card,.slot{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+
+.back{display:inline-block;margin-bottom:12px;color:var(--wine)}
+.sheet{--sheet-bg:#fffaf0;--sheet-ink:#633443;--sheet-line:#ab8753;background:var(--sheet-bg);border-color:var(--sheet-line)}
+.sheet h2,.sheet .names{color:var(--sheet-ink)}
+.sheet h2,.sheet .card{font-family:var(--sheet-font,Georgia),serif}
+.sheet .ornament,.sheet .card,.sheet .slot{border-color:var(--sheet-line);color:var(--sheet-ink)}
+.sheet[data-preset=minimal] .ornament{display:none}
+.sheet[data-preset=floral] .ornament{font-size:0}
+.sheet[data-preset=floral] .ornament::after{content:"✿";font-size:28px}
+.sheet[data-frame=plain]{border-style:solid;border-width:1px}
+.sheet[data-frame=none]{border-color:transparent}
+.word-group{border:0;padding:0;margin:0 0 12px}
+.word-group legend{color:var(--muted);padding:0;margin-bottom:6px}
+.word-cloud{display:flex;flex-wrap:wrap;gap:6px}
+.word-cloud button{border-radius:999px;padding:5px 10px}
+.sheet[data-motif] .ornament{display:inline;font-size:0;letter-spacing:0}
+.sheet[data-motif] .ornament::after{content:attr(data-symbol);font-size:27px}
+.sheet[data-motif=none] .ornament{display:none}
+.field-colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.field-colors input[type=color]{height:38px;padding:3px}
+.editor h3{margin:18px 0 6px}
+.couple-photo{display:block;width:min(180px,72%);max-height:180px;object-fit:contain;margin:12px auto}
+body.guest main{display:block;max-width:780px}
+body.guest .editor,body.guest nav,body.guest .back{display:none}
+#share-link{width:100%;margin-top:12px}
+
+main.planning{display:block}
+.planning .editor{margin-bottom:20px}
+.table-scroll{overflow:auto}
+.editor table,.sheet table{width:100%;border-collapse:collapse;text-align:left}
+.editor table{min-width:660px}
+th,td{border-bottom:1px solid var(--line);padding:6px;vertical-align:middle}
+.editor td input,.editor td select{margin:0}
+.sheet td{white-space:pre-wrap}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-align:left}
+.lane{padding:10px;border:1px solid var(--sheet-line);min-width:0}
+.lane h3{margin:0 0 10px;color:var(--sheet-ink)}
+.task{padding:10px;border:1px solid var(--line);margin-bottom:8px;break-inside:avoid}
+.task p{margin:0 0 6px}
+.totals{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 24px}
+@media(max-width:640px){.board{grid-template-columns:1fr}}
+@media print{.board{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+<style>
+body{--paper:#fffdf7;--line:#ded5c4;--wine:#633443;background:#efe9dd;min-height:100vh}
+body:not([data-mode]) main,body:not([data-mode]) nav,body:not([data-mode]) header{display:none}
+body[data-mode=welcome]>header,body[data-mode=welcome]>nav,body[data-mode=welcome]>main,
+body:not([data-mode=welcome]) #welcome,body[data-mode=setup]>nav,body[data-mode=guest]>nav{display:none}
+#welcome{padding:clamp(18px,6vw,78px);max-width:980px;margin:auto}
+.welcome-cover{padding:clamp(28px,8vw,95px);border:1px solid #bdab8a;background:#fff9ed;
+  box-shadow:0 12px 30px #49372624,inset 8px 0 #e7d8bc;position:relative}
+.welcome-cover h2{color:var(--wine);font:clamp(46px,10vw,112px)/.88 Georgia,serif;letter-spacing:-.06em;margin-bottom:26px}
+.welcome-cover p{max-width:38ch;color:var(--muted)}
+.example{border-top:1px solid var(--line);margin-top:32px;padding-top:16px}
+.example h3{margin:0 0 5px;font-size:26px}.example a{align-self:center;color:var(--wine)}
+body:is([data-mode=personal],[data-mode=demo]){display:grid;grid-template-columns:clamp(164px,20vw,240px) minmax(0,1080px);align-content:start;justify-content:center;gap:0 14px;padding:0 16px}
+body:is([data-mode=personal],[data-mode=demo])>header{grid-column:1/-1;width:100%;margin:0;padding:16px 0}
+body:is([data-mode=personal],[data-mode=demo])>header h1{font-size:clamp(29px,4vw,48px);margin:0}
+body:is([data-mode=personal],[data-mode=demo])>nav{display:flex;flex-direction:column;align-self:start;gap:6px;padding:18px 12px;background:#e8ddc8;border:1px solid #d5c6ab;border-radius:4px}
+nav strong{font:23px Georgia,serif}nav small{margin-bottom:10px}nav button{text-align:left}
+body:is([data-mode=personal],[data-mode=demo])>main{width:100%;padding:0 0 36px;margin:0}
+.editor{background:#fffaf0;border-left:5px solid #e6d9c0}
+.planning .editor{background:repeating-linear-gradient(#fffcf4 0 30px,#e6decb 31px,#fffcf4 32px);border-left:6px solid #a47782}
+.planning .preview{padding:12px}
+.planning .sheet{overflow:auto}
+.editor tr.crossed input[data-column=name],.crossed td:first-child{text-decoration:line-through;color:#75695e}
+.invite-options{border:1px solid var(--line);margin:0 0 14px}.check{display:inline-flex;align-items:center;margin:3px 12px 3px 0}.check input:not([type=file]){display:inline;width:auto;margin:0 5px 0 0}
+.lane{background:#f8f2e7;border:0;border-top:3px solid #b3986f}.task{background:#fff0b4;box-shadow:1px 3px 3px #30271e20}.lane:nth-child(2) .task{background:#f5dce1}.lane:nth-child(3) .task{background:#e2ebd6}
+.venue-map{position:relative;width:fit-content;max-width:100%;margin:12px auto}
+.venue-photo{display:block;width:auto;max-width:100%;max-height:340px}
+.venue-map.marking{cursor:crosshair}
+.venue-zone,.venue-marker{position:absolute;pointer-events:none}
+.venue-marker{width:12px;height:12px;border:2px solid white;border-radius:50%;background:#763a52;translate:-50% -50%}
+.venue-zone{display:grid;place-items:stretch;outline:2px dashed white;background:#49283b65;padding:4px}
+.venue-tables{display:grid;gap:4px;min-height:0}
+.venue-tables.round{grid-template-columns:repeat(var(--columns),minmax(0,1fr))}
+.venue-tables span{min-width:0;min-height:0;background:#f7d8a6;border:1px solid #6f4835;color:#42291e;display:grid;place-items:center;overflow:hidden;font-size:clamp(8px,2vw,12px)}
+.venue-tables.round span{border-radius:50%}
+.venue-tables:is(.u,.t,.l){grid-template:repeat(4,minmax(0,1fr))/repeat(5,minmax(0,1fr))}
+.venue-tables:is(.u,.t,.l) span:first-child{grid-area:1/1/2/6}
+.venue-tables.t span:nth-child(2){grid-area:2/3/5/4}
+.venue-tables:is(.u,.l) span:nth-child(2){grid-area:2/1/5/2}
+.venue-tables.u span:nth-child(3){grid-area:2/5/5/6}
+.venue-tables.long span{margin-block:30%}
+.venue-area-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
+
+.round-tables,.u-table{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.round-table{background:#e8d8be;border:1px solid var(--gold);border-radius:24px;padding:8px;break-inside:avoid}
+.round-table h3{margin:0}.u-table>div{background:#e8d8be;border:1px solid var(--gold)}.side{display:grid;gap:5px;padding:6px}.side .seat{display:block}
+#quest-qr canvas{display:block;width:min(100%,360px);height:auto;image-rendering:pixelated;margin:auto}#quest-qr{text-align:center}
+@media(max-width:850px){body:is([data-mode=personal],[data-mode=demo])>main{grid-template-columns:1fr}}
+@media(max-width:565px){
+ body:is([data-mode=personal],[data-mode=demo]){grid-template-columns:1fr}
+ body:is([data-mode=personal],[data-mode=demo])>nav{margin-bottom:12px;display:grid;grid-template-columns:1fr}
+}
+@media print{
+ body:is([data-mode=personal],[data-mode=demo]){display:block;padding:0}
+ body:is([data-mode=personal],[data-mode=demo])>header,body:is([data-mode=personal],[data-mode=demo])>nav,#share-link,#download-qr{display:none}
+ body:is([data-mode=personal],[data-mode=demo])>main{padding:0}
+}
+.account{max-width:980px;margin:12px auto;padding:10px 18px}
+.account form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.account label{margin:0;min-width:210px}
+.account p{margin:6px 0}
+body[data-mode=guest] .account{display:none}
+body:is([data-mode=demo],[data-mode=personal]) .account{grid-column:1/-1;width:100%;margin:0 auto}
+@media print{.account{display:none}}
+</style>
+<header><button class="back" data-action="welcome">Свадебная студия</button><h1>Свадебный журнал</h1></header>
+<section id="welcome" aria-label="Начало">
+  <article class="welcome-cover">
+    <h2>Свадебный<br>журнал</h2>
+    <p>Запишите планы, соберите гостей и оформите материалы к свадьбе в одном стиле.</p>
+    <div class="actions">
+      <button class="primary" data-action="setup">Создать свой свадебный проект</button>
+      <button data-action="resume" id="resume">Войти в журнал</button>
+    </div>
+    <div class="example">
+      <h3>Дарья и Янис</h3><time datetime="2026-09-19">19 сентября 2026</time>
+      <div class="actions"><button data-action="demo">Открыть деможурнал</button><a href="../?demo=1">Оригинальный фотоквест</a></div>
+    </div>
+  </article>
+</section>
+<section class="account" hidden aria-label="Вход в журнал">
+  <form id="login-form" hidden><label>Email<input name="email" type="email" autocomplete="email" required></label><button class="primary">Отправить ссылку для входа</button></form>
+  <div id="account-actions" hidden><span id="account-email"></span> <button type="button" data-action="logout">Выйти</button></div>
+  <form id="partner-form" hidden><label>Email второго партнёра<input name="email" type="email" required></label><button>Пригласить партнёра</button></form>
+  <p id="account-status" role="status"></p>
+</section>
+<nav aria-label="Разделы журнала"></nav>
+<main><section class="editor" aria-label="Редактор"></section><section class="preview" aria-label="Предпросмотр"><div id="output"></div><div class="actions"><button type="button" class="primary" id="print">Печать / Сохранить в PDF</button></div><input id="share-link" aria-label="Ссылка на фотоквест" readonly hidden><figure id="quest-qr" hidden><canvas role="img" aria-label="QR-код для гостей"></canvas><figcaption>QR-код фотоквеста</figcaption><a id="download-qr" download="photo-quest-qr.png">Скачать PNG</a></figure><p class="status" role="status"></p></section></main>
+<script src="qr.js"></script>
+<script>
+const key = 'wedding-studio-v1';
+const presets = {
+  vintage:{paper:'#fffaf0',ink:'#633443',line:'#ab8753',font:'Georgia',frame:'double'},
+  minimal:{paper:'#ffffff',ink:'#242930',line:'#68717e',font:'Arial',frame:'plain'},
+  floral:{paper:'#fff5f5',ink:'#743955',line:'#9e627a',font:'Georgia',frame:'double'}
+};
+const styleWords = {
+  mood: {
+    label:'Настроение',
+    choices:{
+      vintage:{label:'Винтаж',style:{preset:'vintage',font:'Georgia',frame:'double'}},
+      romantic:{label:'Романтика',style:{preset:'floral',font:'Times New Roman',frame:'plain'}},
+      minimal:{label:'Минимализм',style:{preset:'minimal',font:'Arial',frame:'none'}}
+    }
+  },
+  palette: {
+    label:'Палитра',
+    choices:{
+      pink:{label:'Пудровый розовый',style:{paper:'#fff4f7',ink:'#743955',line:'#aa6d84'}},
+      sage:{label:'Шалфей',style:{paper:'#f4f6ef',ink:'#36513b',line:'#71846c'}},
+      gold:{label:'Шампань',style:{paper:'#fff8e9',ink:'#654827',line:'#a58045'}},
+      blue:{label:'Сумерки',style:{paper:'#f1f3fa',ink:'#394666',line:'#7888a7'}}
+    }
+  },
+  details: {
+    label:'Детали',
+    choices:{
+      blossoms:{label:'Цветы',style:{motif:'blossoms'}},
+      botanical:{label:'Листья',style:{motif:'botanical'}},
+      stars:{label:'Звёзды',style:{motif:'stars'}},
+      none:{label:'Без декора',style:{motif:'none'}}
+    }
+  }
+};
+const motifSymbols={blossoms:'✿',botanical:'❧',stars:'✦',none:''};
+const defaults = {
+  tasks:{rows:[]}, expenses:{rows:[]},
+  style:{preset:'vintage',...presets.vintage,photo:'',words:{},motif:''},
+  invitation: {names:'Дарья и Янис', date:'2026-09-19', greeting:'Дорогие гости!', message:'Приглашаем вас на нашу свадьбу!', ceremony:'Регистрация брака в 13:30\nМесто регистрации (пример)', dinner:'Торжественный ужин в 17:00\nРесторан (пример)'},
+  quest:{title:'Свадебный фотоквест', selected:['Молодожёны','Гости','Детали'], tasks:[], photos:{}},
+  seating:{title:'Рассадка гостей', shape:'t', unseated:'', head:'Дарья\nЯнис', left:'Гость 1\nГость 2', right:'Гость 3\nГость 4', end:''},
+  menu:{title:'Антименю Дарьи и Яниса', items:'Кража жениха или невесты | 100 €\nБлатняк или шансон | 200 €\nДетский бюджет | 500 €\nВытащить молодожёнов на танцпол без их согласия | 500 € и выпивка', footer:''}
+};
+const prompts = {
+ 'Молодожёны':['Поймайте момент, когда молодожёны смеются','Снимите первый тост глазами пары','Попросите пару повторить любимую совместную позу'],
+ 'Гости':['Сделайте селфи с гостем, с которым познакомились сегодня','Снимите самый дружный тост','Поймайте искреннюю улыбку за столом'],
+ 'Детали':['Снимите любимую деталь декора крупным планом','Найдите красивое отражение колец или бокалов','Снимите что-то, что напомнит вам об этом вечере'],
+ 'Танцы':['Поймайте синхронное движение на танцполе','Снимите танец двух поколений','Поймайте в кадр любимое танцевальное движение'],
+ 'Истории':['Снимите маленький момент, который мог остаться незамеченным','Повторите старую семейную фотографию','Изобразите в одном кадре историю знакомства'],
+ 'Юмор':['Сделайте нарочито серьёзное групповое фото','Разыграйте сцену из романтической комедии','Устройте конкурс самых смешных поз'],
+ 'Атмосфера':['Снимите праздничные огни или отражения','Найдите кадр, который передаёт настроение вечера','Сделайте фото с неожиданного ракурса'],
+ 'Семья':['Соберите в кадре два поколения','Поймайте семейное объятие','Сделайте портрет тех, кто редко бывает вместе']
+};
+const labels={tasks:'Журнал',expenses:'Бюджет',guests:'Гости',seating:'Ресторан',quest:'Развлечения',style:'Оформление'};
+const sectionTitles={...labels,invitation:'Пригласительные',menu:'Антименю',prep:'Список для ресторана'};
+const replies={waiting:'Ждём ответ',yes:'Придёт',no:'Не придёт',absent:'Не пришёл'};
+const guestDefaults={name:'',invited:false,reply:'waiting'};
+defaults.guests={rows:['Гость 1','Гость 2','Гость 3','Гость 4','Гость 5','Гость 6'].map(name=>({...guestDefaults,name,invited:true,reply:'yes'}))};
+defaults.prep={rows:[
+  {title:'Уточнить меню и количество порций',done:false},
+  {title:'Передать итоговое число гостей и схему столов',done:false},
+  {title:'Согласовать торт, напитки и время подачи',done:false},
+  {title:'Передать карточки гостей и антименю',done:false}
+]};
+defaults.seating.capacity=6;
+defaults.seating.rounds='';
+defaults.seating.photo='';
+defaults.tasks.rows=[
+  {title:'Подтвердить фотографа',due:'2026-09-15',status:'active',cost:'',note:''},
+  {title:'Уточнить детали торта',due:'2026-09-15',status:'new',cost:'',note:''},
+  {title:'Утвердить меню ресторана',due:'2026-09-14',status:'done',cost:'',note:''}
+];
+defaults.expenses.rows=[{title:'Окрашивание волос',plan:'45',paid:'',due:'',note:''}];
+const blankJournal=structuredClone(defaults);
+Object.assign(blankJournal.invitation,{names:'',date:'',ceremony:'',dinner:''});
+Object.assign(blankJournal.menu,{title:'Свадебное антименю',items:''});
+Object.assign(blankJournal.seating,{head:'',left:'',right:'',end:''});
+blankJournal.guests.rows=[];
+blankJournal.tasks.rows=[];
+blankJournal.expenses.rows=[];
+let data=structuredClone(blankJournal), mode='welcome', tab='tasks', taskView='table', invitedSelection=new Set();
+let personalData=null;
+try {
+  const personal=JSON.parse(localStorage.getItem(key+'-personal'));
+  if(personal) personalData=personal;
+} catch {}
+let demoData=structuredClone(defaults);
+try {
+  const older=JSON.parse(localStorage.getItem(key));
+  for(const section of Object.keys(defaults)) Object.assign(demoData[section],older?.[section]);
+} catch {}
+const isHosted=/^https?:$/.test(location.protocol);
+if(isHosted)personalData=null;
+const account=document.querySelector('.account');
+const accountStatus=document.querySelector('#account-status');
+const loginForm=document.querySelector('#login-form');
+const partnerForm=document.querySelector('#partner-form');
+let accountEmail=null, sessionReady=false, serverEnabled=false, revision=0, owner=false;
+let pendingSave=null, saveTimer=null, saving=null;
+
+async function requestJournal(path,method='GET',data){
+  const response=await fetch('/journal/'+path,{method,headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined});
+  const result=await response.json();
+  if(!response.ok)throw Object.assign(new Error(result.error||'Ошибка сервера.'),{status:response.status});
+  return result;
+}
+
+function updateAccountControls(){
+  document.querySelector('#account-actions').hidden=!accountEmail;
+  document.querySelector('#account-email').textContent=accountEmail||'';
+  partnerForm.hidden=!(accountEmail&&owner&&mode==='personal');
+}
+
+async function startSession(){
+  if(!isHosted||guest||guestToken)return;
+  try {
+    const session=await requestJournal('session');
+    serverEnabled=session.enabled===true;
+    accountEmail=session.email||null;
+    if(accountEmail){
+      const {project}=await requestJournal('project');
+      if(project){
+        personalData=Object.fromEntries(Object.entries(blankJournal).map(([id,value])=>
+          [id,{...structuredClone(value),...project.data[id]}]));
+        revision=project.revision;
+        owner=project.owner;
+      }
+    }
+  } catch {
+    accountStatus.textContent='Не удалось проверить вход. Обновите страницу, чтобы повторить.';
+    account.hidden=false;
+  } finally {sessionReady=true;}
+  if(accountEmail){
+    account.hidden=false;
+    updateAccountControls();
+    if(new URLSearchParams(location.search).has('signed-in')){
+      history.replaceState(null,'',location.pathname);
+      openJournal(personalData?'resume':'setup');
+    }
+  }
+}
+
+function openJournal(action){
+  if(action!=='demo'&&isHosted){
+    account.hidden=false;
+    if(!sessionReady){accountStatus.textContent='Проверяем вход…';return;}
+    if(!serverEnabled){accountStatus.textContent='Для входа нужен сервер журнала. Демо доступно со стартовой страницы.';return;}
+    if(!accountEmail){loginForm.hidden=false;loginForm.elements.email.focus();return;}
+    if(action==='resume'&&!personalData)action='setup';
+    if(action==='setup'&&personalData){
+      accountStatus.textContent='У вас уже есть журнал.';
+      action='resume';
+    }
+  }
+  if(action==='setup'&&personalData&&!confirm('Заменить текущий личный журнал после заполнения нового?'))return;
+  if(action==='demo'||(action==='resume'&&!personalData))data=demoData;
+  if(action==='resume'&&personalData)data=personalData;
+  if(action==='setup')data=structuredClone(blankJournal);
+  mode={demo:'demo',resume:personalData?'personal':'demo',setup:'setup'}[action];
+  invitedSelection=new Set();
+  tab=action==='setup'?'style':'tasks';
+  draw();
+}
+
+async function flushSave(){
+  clearTimeout(saveTimer);
+  if(saving||!pendingSave)return saving;
+  const snapshot=pendingSave;
+  pendingSave=null;
+  saving=requestJournal('project','PUT',{data:snapshot,revision})
+    .then(result=>{revision=result.revision;accountStatus.textContent='Сохранено.';return true;})
+    .catch(error=>{pendingSave??=snapshot;accountStatus.textContent=error.message+' Изменения пока не сохранены.';return false;});
+  const success=await saving;
+  saving=null;
+  if(success&&pendingSave)return flushSave();
+  return success;
+}
+
+async function submitEmail(form,path,message){
+  const submit=form.querySelector('button');
+  submit.disabled=true;
+  try {
+    await requestJournal(path,'POST',{email:new FormData(form).get('email')});
+    accountStatus.textContent=message;
+  } catch(error){accountStatus.textContent=error.message;}
+  finally {submit.disabled=false;}
+}
+
+loginForm.addEventListener('submit',event=>{
+  event.preventDefault();
+  void submitEmail(loginForm,'request','Если письмо не видно, проверьте папку «Спам». Ссылка действует 20 минут.');
+});
+partnerForm.addEventListener('submit',event=>{
+  event.preventDefault();
+  void submitEmail(partnerForm,'invite','Приглашение отправлено. Ссылка действует сутки.');
+});
+
+async function logout(){
+  if(saving)await saving;
+  if(pendingSave&&!(await flushSave()))return;
+  try {await requestJournal('logout','POST',{});location.reload();}
+  catch(error){accountStatus.textContent=error.message;}
+}
+
+window.addEventListener('beforeunload',event=>{
+  if(pendingSave||saving){event.preventDefault();event.returnValue='';}
+});
+const shareInput=document.querySelector('#share-link');
+const sharePrefix='#quest=';
+function readGuestQuest(){
+  if(!location.hash.startsWith(sharePrefix)) return null;
+  try {
+    const encoded=location.hash.slice(sharePrefix.length);
+    if(encoded.length>16000) return null;
+    const payload=encoded.startsWith('b64.')
+      ? new TextDecoder().decode(Uint8Array.from(atob(encoded.slice(4)),character=>character.charCodeAt(0)))
+      : decodeURIComponent(encoded);
+    const quest=JSON.parse(payload);
+    if(typeof quest.title!=='string'||!Array.isArray(quest.tasks)||!quest.tasks.length||
+      quest.tasks.length>12||!quest.tasks.every(task=>typeof task==='string'&&task.length<=300))return null;
+    return quest;
+  } catch {return null;}
+}
+const guestToken=new URLSearchParams(location.search).get('guest');
+let guest=readGuestQuest();
+let guestKey=null;
+function openGuestQuest(quest,lookupKey){
+  guest=quest;
+  guestKey=key+'-guest-'+lookupKey;
+  data=structuredClone(defaults);
+  data.quest={...data.quest,title:guest.title,tasks:guest.tasks};
+  Object.assign(data.style,guest.style);
+  try {data.quest.photos=JSON.parse(localStorage.getItem(guestKey))||{};} catch {}
+  mode='guest';
+  tab='quest';
+  document.body.classList.add('guest');
+  document.querySelector('h1').textContent='Свадебный фотоквест';
+}
+if(guest)openGuestQuest(guest,location.hash);
+const nav=document.querySelector('nav'), editor=document.querySelector('.editor'), output=document.querySelector('#output'), status=document.querySelector('.status');
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const presentGuests=()=>data.guests.rows.filter(row=>row.reply==='yes'&&row.name.trim()).map(row=>row.name.trim());
+const guestInputs=()=>data.guests.rows.map((row,index)=>row.name.trim()?`<label class="check"><input type="checkbox" data-invite="${index}" ${invitedSelection.has(index)?'checked':''}> ${esc(row.name)}</label>`:'').join('');
+const invitationNames=()=>[...invitedSelection].sort((a,b)=>a-b).map(index=>data.guests.rows[index]?.name.trim()).filter(Boolean).join(' и ');
+const options=(value,values)=>Object.entries(values).map(([id,label])=>
+  `<option value="${id}" ${value===id?'selected':''}>${label}</option>`).join('');
+const lines=value=>value.split('\n').map(line=>line.trim()).filter(Boolean);
+const field=(name,label,type='text')=>`<label>${label}${type==='area'? `<textarea data-field="${name}">${esc(data[tab][name])}</textarea>`:`<input type="${type}" data-field="${name}" value="${esc(data[tab][name])}">`}</label>`;
+const button=(action,label,pressed)=>`<button type="button" data-action="${action}" ${pressed===undefined?'':`aria-pressed="${pressed}"`}>${label}</button>`;
+function save(){
+  if(mode==='setup')return true;
+  if(mode==='personal'&&isHosted){
+    pendingSave=structuredClone(data);
+    accountStatus.textContent='Сохраняем…';
+    clearTimeout(saveTimer);
+    saveTimer=setTimeout(()=>void flushSave(),450);
+    return false;
+  }
+  try {localStorage.setItem(guestKey||(mode==='personal'?key+'-personal':key),JSON.stringify(guest?data.quest.photos:data)); status.textContent=''; return true;}
+  catch {status.textContent='Не удалось сохранить изменения в браузере. Текущую версию можно распечатать.';return false;}
+}
+const stages={new:'Новое',active:'В процессе',done:'Сделано'};
+const rowFields={
+  tasks:[['title','Что сделать','text'],['due','Срок','date'],['status','Статус','select'],['cost','Цена услуги, €','decimal'],['note','Заметка','text']],
+  guests:[['name','Имя','text'],['invited','Приглашён','checkbox'],['reply','Статус','select']],
+  prep:[['title','Что подготовить','text'],['done','Готово','checkbox']],
+  expenses:[['title','Расход','text'],['due','Срок оплаты','date'],['plan','План, €','decimal'],['paid','Оплачено, €','decimal'],['note','Заметка','text']]
+};
+const columnOptions=field=>field==='reply'?replies:stages;
+function planningEditor(){
+  const columns=rowFields[tab];
+  const rows=data[tab].rows.map((row,index)=>`<tr class="${row.reply==='no'||row.reply==='absent'?'crossed':''}">${columns.map(([field,label,type])=>{
+    const attrs=`aria-label="${label}, строка ${index+1}" data-row="${index}" data-column="${field}"`;
+    if(type==='select')return `<td><select ${attrs}>${options(row[field],columnOptions(field))}</select></td>`;
+    if(type==='checkbox')return `<td><input ${attrs} type="checkbox" ${row[field]?'checked':''}></td>`;
+    return `<td><input ${attrs} type="${type==='decimal'?'text':type}" ${type==='decimal'?'inputmode="decimal"':''} value="${esc(row[field])}"></td>`;
+  }).join('')}<td><button type="button" aria-label="Удалить строку ${index+1}" data-action="delete-row:${index}">×</button></td></tr>`).join('');
+  return `<div class="table-scroll"><table><thead><tr>${columns.map(([,label])=>`<th scope="col">${label}</th>`).join('')}<th scope="col">Удалить</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="actions">${button('add-row',({tasks:'Добавить дело',expenses:'Добавить расход',guests:'Добавить гостя',prep:'Добавить пункт'})[tab])}${tab==='guests'?button('invitation','Пригласительные')+button('guest-cards','Именные карточки'):''}${tab==='tasks'?button('task-board','Карточки',taskView==='board')+button('task-table','Таблица',taskView==='table'):''}</div>`;
+}
+const showDate=value=>value?value.split('-').reverse().join('.'):'—';
+const toCents=value=>{
+  const parts=/^(\d{1,9})(?:[,.](\d{0,2}))?$/.exec(String(value??'').trim());
+  return parts?Number(parts[1])*100+Number((parts[2]||'').padEnd(2,'0')):0;
+};
+const money=cents=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'EUR'}).format(cents/100);
+function planningPreview(kind){
+  const rows=data[kind].rows.filter(row=>rowFields[kind].some(([field])=>field!=='status'&&row[field]));
+  if(kind==='tasks'&&taskView==='board'){
+    return `<h2>Список дел</h2><div class="board">${Object.entries(stages).map(([id,label])=>
+      `<section class="lane"><h3>${label}</h3>${rows.filter(row=>row.status===id).map(row=>
+        `<article class="task"><p><strong>${esc(row.title||'Без названия')}</strong></p><p>${esc(showDate(row.due))}${row.cost?` · ${money(toCents(row.cost))}`:''}</p>${row.note?`<p>${esc(row.note)}</p>`:''}</article>`).join('')}</section>`).join('')}</div>`;
+  }
+  const fields=rowFields[kind];
+  const table=`<table><thead><tr>${fields.map(([,label])=>`<th scope="col">${label}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(row=>`<tr class="${row.reply==='no'||row.reply==='absent'?'crossed':''}">${fields.map(([field,,type])=>`<td>${esc(type==='date'?showDate(row[field]):type==='select'?columnOptions(field)[row[field]]:type==='checkbox'?(row[field]?'Да':'—'):row[field])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  if(kind==='guests')return `<h2>Список гостей</h2><p>Приглашены: ${rows.filter(row=>row.invited&&row.name.trim()).length} · Придут: ${presentGuests().length}</p>`+table;
+  if(kind==='prep')return '<h2>Список для ресторана</h2>'+table;
+  if(kind==='tasks')return '<h2>Список дел</h2>'+table;
+  const total=field=>rows.reduce((sum,row)=>sum+toCents(row[field]),0);
+  const plan=total('plan'),paid=total('paid');
+  return `<h2>Расходы</h2><dl class="totals"><div><dt>План</dt><dd>${money(plan)}</dd></div><div><dt>Оплачено</dt><dd>${money(paid)}</dd></div><div><dt>Остаток по плану</dt><dd>${money(plan-paid)}</dd></div></dl>${table}`;
+}
+function wordCloud(setup=false){
+  const selected=data.style.words;
+  const groups=Object.entries(styleWords).map(([group,{label,choices}])=>
+    `<fieldset class="word-group"><legend>${label}</legend><div class="word-cloud">
+      ${Object.entries(choices).map(([word,choice])=>
+        button(`style-word:${group}:${word}`,choice.label,selected[group]===word)).join('')}
+    </div></fieldset>`).join('');
+  return `<h3>Облако слов</h3><p class="hint">Выбери до одного слова в каждой группе.</p>${groups}
+    <button class="primary" type="button" data-action="generate-style" ${Object.keys(selected).length?'':'disabled'}>Собрать стиль</button>
+    ${setup?'':'<h3>Ручная настройка</h3>'}`;
+}
+
+function generateStyle(){
+  const {words}=data.style;
+  const mood=styleWords.mood.choices[words.mood]?.style;
+  const palette=styleWords.palette.choices[words.palette]?.style;
+  const details=styleWords.details.choices[words.details]?.style;
+  if(mood) Object.assign(data.style,presets[mood.preset],mood);
+  Object.assign(data.style,palette,details);
+  if(save()) status.textContent='Стиль применён ко всему комплекту.';
+  if(mode==='setup') drawPreview();
+  else draw();
+}
+
+function drawEditor(){
+  const activeSection=tab==='invitation'||tab==='guest-cards'?'guests':['menu','prep'].includes(tab)?'seating':tab;
+  nav.innerHTML=`<strong>${esc(data.invitation.names)}</strong><small>${esc(showDate(data.invitation.date))}</small>`+
+    Object.entries(labels).map(([id,label])=>button(id,label,activeSection===id)).join('');
+  if(mode==='setup'){
+    editor.innerHTML=`<h2>Новый свадебный журнал</h2><form id="setup-form">
+      <label>Имя первого партнёра<input name="first" autocomplete="off" required maxlength="70"></label>
+      <label>Имя второго партнёра<input name="second" autocomplete="off" required maxlength="70"></label>
+      <label>Дата свадьбы<input name="date" type="date" required></label>
+      ${wordCloud(true)}<button class="primary" type="submit">Открыть журнал</button>
+    </form>`;
+    return;
+  }
+  const forms={
+    tasks:planningEditor,expenses:planningEditor,guests:planningEditor,prep:()=>button('seating','К ресторану')+planningEditor(),
+    'guest-cards':()=>button('guests','К списку гостей')+'<p>Карточки создаются для гостей со статусом «Придёт».</p>',
+    style:()=>wordCloud()+`<label>Шаблон<select data-field="preset">${options(data.style.preset,{vintage:'Винтаж',minimal:'Минимализм',floral:'Цветочный'})}</select></label>
+      <div class="field-colors">${field('paper','Бумага','color')}${field('ink','Заголовки','color')}${field('line','Рамка','color')}</div>
+      <label>Шрифт<select data-field="font">${options(data.style.font,{Georgia:'Georgia',Arial:'Arial','Times New Roman':'Times New Roman'})}</select></label>
+      <label>Рамка<select data-field="frame">${options(data.style.frame,{double:'Двойная',plain:'Тонкая',none:'Без рамки'})}</select></label>
+      <label>Фото пары для приглашений<input type="file" accept="image/*" data-cover></label>
+      ${data.style.photo?button('remove-cover','Убрать фото'):''}`,
+    invitation:()=>button('guests','К списку гостей')+field('names','Имена пары')+field('date','Дата','date')+
+      `<fieldset class="invite-options"><legend>Кого указать в одном приглашении?</legend>${guestInputs()||'<p>Добавьте гостей в список.</p>'}</fieldset>`+
+      field('greeting','Общее обращение')+field('message','Текст приглашения','area')+field('ceremony','Регистрация','area')+field('dinner','Ужин','area'),
+    quest:()=>field('title','Заголовок')+`<p class="hint">Выберите от 3 до 6 тем. Новая подборка заменит задания и фотографии.</p><div class="actions">${Object.keys(prompts).map(theme=>button('theme:'+theme,theme,data.quest.selected.includes(theme))).join('')}</div><div class="actions">${button('surprise','Удивите меня')}<button class="primary" type="button" data-action="generate" ${data.quest.selected.length<3?'disabled':''}>Создать задания</button></div>${data.quest.tasks.length?`<div class="actions">${button('share',isHosted?'Показать QR-код и ссылку':'Скопировать ссылку')}</div>${isHosted?'':'<p class="hint">QR-код для гостей появится после публикации журнала на сайте.</p>'}`:''}`,
+    seating:()=>`<div class="actions">${button('menu','Антименю')}${button('prep','Список для ресторана')}</div>
+      <label>Фото зала с телефона<input type="file" accept="image/*" data-venue></label>
+      ${venueEditor(data.seating)}
+      <label>Форма столов<select data-field="shape">${options(data.seating.shape,tableShapes)}</select></label>`+
+      (data.seating.shape==='round'?field('capacity','Мест за круглым столом (от 2 до 20)','number'):'')+
+      `<p class="hint">Проверь, что схема помещается в зал. Генератор распределяет гостей со статусом «Придёт» по выбранной форме.</p>
+      <div class="actions"><button class="primary" type="button" data-action="seat-list">Сгенерировать раскладку</button>${button('seat-alphabet','Вариант по алфавиту')}</div>`+
+      field('title','Заголовок')+
+      (data.seating.shape==='round'?field('rounds','Круглые столы — одна строка на стол, имена через «|»','area'):
+        field('head','Поперечный ряд','area')+field('left','Левый или верхний ряд','area')+
+        field('right','Правый или нижний ряд','area')+field('end','Торец','area')),
+    menu:()=>`<div class="actions">${button('seating','К ресторану')}${button('generate-menu','Сгенерировать антименю')}</div>`+field('title','Заголовок')+'<p class="hint">Одна строка на пункт. Отделяйте цену знаком |.</p>'+field('items','Пункты антименю','area')+field('footer','Подпись','area')
+  };
+  editor.innerHTML=`<h2>${sectionTitles[tab]||'Именные карточки'}</h2>${forms[tab]()}`;
+}
+let venueMarking=false, firstCorner=null;
+const defaultVenueArea={x:15,y:25,width:70,height:60};
+const venueFields={x:'Слева, %',y:'Сверху, %',width:'Ширина, %',height:'Высота, %'};
+const percent=(value,min,max)=>Math.max(min,Math.min(max,Number(value)||0));
+function venueArea(saved){
+  const area={...defaultVenueArea,...saved};
+  const x=percent(area.x,0,95), y=percent(area.y,0,95);
+  return {x,y,width:percent(area.width,5,100-x),height:percent(area.height,5,100-y)};
+}
+function venueEditor(seating){
+  if(!seating.photo)return '';
+  const area=venueArea(seating.area);
+  return `<div class="actions">${button('mark-venue',venueMarking?'Отменить разметку':'Отметить зону на фото',venueMarking)}
+    ${button('remove-venue','Убрать фото зала')}</div>
+    <p class="hint">${venueMarking?(firstCorner?'Укажите противоположный угол.':'Укажите первый угол зоны.'):'Отметьте два угла на фото или задайте зону в процентах.'}</p>
+    <div class="venue-area-inputs">${Object.entries(venueFields).map(([field,label])=>
+      `<label>${label}<input type="number" min="0" max="100" step="1" data-venue-bound="${field}" value="${area[field]}"></label>`).join('')}</div>`;
+}
+function venuePreview(seating){
+  if(!seating.photo)return '';
+  const area=venueArea(seating.area);
+  const position=`left:${area.x}%;top:${area.y}%;width:${area.width}%;height:${area.height}%`;
+  const count=seating.shape==='round'?lines(seating.rounds).length:0;
+  const bars={u:3,t:2,l:2,long:1};
+  const hasSeats=['head','left','right','end'].some(field=>lines(seating[field]).length);
+  const tables=seating.shape==='round'
+    ? Array.from({length:count},(_,index)=>`<span>${index+1}</span>`).join('')
+    : Array.from({length:hasSeats?bars[seating.shape]:0},()=>'<span></span>').join('');
+  return `<div class="venue-map ${venueMarking?'marking':''}" data-venue-map>
+    <img class="venue-photo" src="${esc(seating.photo)}" alt="Фото зала с зоной рассадки">
+    <div class="venue-zone" style="${position}">
+      <div class="venue-tables ${esc(seating.shape)}" style="--columns:${Math.max(1,Math.ceil(Math.sqrt(count)))}">${tables}</div>
+    </div>
+    ${firstCorner?`<span class="venue-marker" style="left:${firstCorner.x}%;top:${firstCorner.y}%"></span>`:''}</div>`;
+}
+const tableShapes={round:'Круглые столы',u:'П-образная',t:'Т-образная',long:'Прямоугольный стол',l:'Г-образная'};
+function generateSeating(alphabetical){
+  const guests=presentGuests();
+  if(!guests.length){status.textContent='Укажи, кто придёт, в списке гостей.';return;}
+  if(alphabetical) guests.sort((a,b)=>a.localeCompare(b,'ru'));
+  const seating=data.seating;
+  const capacity=Math.max(2,Math.min(20,Math.trunc(Number(seating.capacity)||6)));
+  seating.capacity=capacity;
+  if(seating.shape==='round'){
+    const tables=[];
+    for(let i=0;i<guests.length;i+=capacity) tables.push(guests.slice(i,i+capacity).join(' | '));
+    seating.rounds=tables.join('\n');
+  } else {
+    const headSize=seating.shape==='long'?0:Math.min(4,Math.ceil(guests.length/3));
+    const remaining=guests.slice(headSize);
+    const middle=Math.ceil(remaining.length/2);
+    seating.head=guests.slice(0,headSize).join('\n');
+    seating.left=remaining.slice(0,middle).join('\n');
+    seating.right=remaining.slice(middle).join('\n');
+    seating.end='';
+  }
+  save();draw();
+}
+function seating(s){
+  const [head,left,right,end]=['head','left','right','end'].map(name=>lines(s[name]));
+  const seat=(name,style='')=>name?`<span class="seat" style="${style}">${esc(name)}</span>`:'';
+  const cross=(names,className)=>`<div class="${className}">${names.map(name=>seat(name)).join('')}</div>`;
+
+  const title=`<h2>${esc(s.title)}</h2>${venuePreview(s)}`;
+  if(s.shape==='round')return title+`<div class="round-tables">${lines(s.rounds).map((table,index)=>
+    `<section class="round-table"><h3>Стол ${index+1}</h3>${cross(table.split('|').map(name=>name.trim()),'cross')}</section>`).join('')}</div>`;
+  if(s.shape==='u')return title+cross(head,'head')+'<div class="tabletop"></div>'+
+    `<div class="u-table"><div>${cross(left,'side')}</div><div>${cross(right,'side')}</div></div>`+cross(end,'end');
+  if(s.shape==='long')return title+cross(head,'head')+cross(left,'cross')+'<div class="tabletop">Стол</div>'+cross(right,'cross')+cross(end,'end');
+  const rows=Math.max(left.length,right.length,1);
+  const stem=`<div class="stem" style="--rows:${rows}"><div class="tabletop" aria-label="Стол"></div>${Array.from({length:rows},(_,i)=>seat(left[i],`grid-column:1;grid-row:${i+1}`)+seat(right[i],`grid-column:3;grid-row:${i+1}`)).join('')}</div>`;
+  const offset=s.shape==='l'?' style="margin-right:50%"':'';
+  return title+cross(head,'head')+'<div class="tabletop" aria-label="Поперечная часть стола"></div>'+ `<div${offset}>${stem}${cross(end,'end')}</div>`;
+}
+function drawPreview(){
+  const {invitation:i,quest:q,seating:s,menu:m}=data;
+  const date=i.date?i.date.split('-').reverse().join('.'):'';
+  const views={
+    tasks:()=>planningPreview('tasks'),expenses:()=>planningPreview('expenses'),
+    guests:()=>planningPreview('guests'),prep:()=>planningPreview('prep'),
+    'guest-cards':()=>`<h2>Именные карточки</h2><div class="cards">${presentGuests().map(name=>`<div class="card">${esc(name)}</div>`).join('')}</div>`,
+    invitation:()=>`<div class="invitation"><span class="ornament" aria-hidden="true">❦</span><p>${esc(invitationNames()?`Приглашение для: ${invitationNames()}`:i.greeting)}</p>${data.style.photo?`<img class="couple-photo" src="${esc(data.style.photo)}" alt="Фото пары">`: ''}<h2 class="names">${esc(i.names)}</h2><p>${esc(i.message)}</p><p><strong>${esc(date)}</strong></p><p>${esc(i.ceremony)}</p><p>${esc(i.dinner)}</p><span class="ornament" aria-hidden="true">❦</span></div>`,
+    quest:()=>`<h2>${esc(q.title)}</h2>${q.tasks.length?`<p class="screen">Фото добавлено в ${Object.keys(q.photos).length} из ${q.tasks.length} рамок</p><div class="quest">${q.tasks.map((task,index)=>`<article class="slot">${q.photos[index]?`<img class="photo" src="${esc(q.photos[index])}" alt="">`:'<div class="photo">Фото</div>'}<p>${esc(task)}</p><label class="upload">${q.photos[index]?'Заменить фото':'Добавить фото'}<input type="file" accept="image/*" data-photo="${index}" aria-label="Фото для задания ${esc(task)}"></label>${q.photos[index]?`<button class="screen" data-action="remove:${index}">Убрать фото</button>`:''}</article>`).join('')}</div>`:'<p>Выберите темы, чтобы создать доску с заданиями.</p>'}`,
+    seating:()=>seating(s),
+    menu:()=>`<span class="ornament" aria-hidden="true">❦</span><h2>${esc(m.title)}</h2><ul class="menu">${lines(m.items).map(line=>{const [item,...price]=line.split('|');return `<li><span>${esc(item.trim())}</span><strong>${esc(price.join('|').trim())}</strong></li>`;}).join('')}</ul><p>${esc(m.footer)}</p>`
+  };
+  const style=data.style;
+  const color=(value,fallback)=>/^#[0-9a-f]{6}$/i.test(value)?value:fallback;
+  const view=tab==='style'||mode==='setup'?'invitation':tab;
+  const motifHeader=style.motif && style.motif!=='none' && !['invitation','menu'].includes(view)
+    ? '<span class="ornament" aria-hidden="true"></span>' : '';
+  output.innerHTML=`<div class="sheet">${motifHeader}${views[view]()}</div>`;
+  const sheet=output.firstElementChild;
+  sheet.dataset.preset=style.preset;
+  sheet.dataset.frame=style.frame;
+  if(Object.hasOwn(motifSymbols,style.motif)){
+    sheet.dataset.motif=style.motif;
+    for(const ornament of sheet.querySelectorAll('.ornament')) ornament.dataset.symbol=motifSymbols[style.motif];
+  }
+  sheet.style.setProperty('--sheet-bg',color(style.paper,presets.vintage.paper));
+  sheet.style.setProperty('--sheet-ink',color(style.ink,presets.vintage.ink));
+  sheet.style.setProperty('--sheet-line',color(style.line,presets.vintage.line));
+  sheet.style.setProperty('--sheet-font',['Arial','Georgia','Times New Roman'].includes(style.font)?style.font:'Georgia');
+  document.querySelector('#print').disabled=tab==='quest'&&!q.tasks.length;
+}
+function draw(){
+  shareInput.hidden=true;
+  document.querySelector('#quest-qr').hidden=true;
+  document.body.dataset.mode=mode;
+  updateAccountControls();
+  if(mode==='welcome')return;
+  document.querySelector('main').classList.toggle('planning',Object.hasOwn(rowFields,tab));
+  if(!guest)drawEditor();
+  drawPreview();
+}
+async function shareQuest(){
+  const {preset,paper,ink,line,font,frame,motif}=data.style;
+  const quest={title:data.quest.title,tasks:data.quest.tasks,style:{preset,paper,ink,line,font,frame,motif}};
+  const url=new URL(location.href);
+  url.search='';
+  url.hash='';
+  if(mode==='personal'&&serverEnabled){
+    try {
+      const {token}=await requestJournal('guest-link','POST',quest);
+      url.searchParams.set('guest',token);
+    } catch(error){status.textContent=error.message;return;}
+  } else {
+    const bytes=new TextEncoder().encode(JSON.stringify(quest));
+    url.hash=sharePrefix+'b64.'+btoa(String.fromCharCode(...bytes));
+  }
+  const qr=document.querySelector('#quest-qr');
+  if(isHosted){
+    try {const canvas=qr.querySelector('canvas');renderQuestQr(canvas,url.href);document.querySelector('#download-qr').href=canvas.toDataURL();qr.hidden=false;}
+    catch {qr.hidden=true;}
+  }
+  shareInput.hidden=false;
+  shareInput.value=url.href;
+  try {await navigator.clipboard.writeText(url.href);status.textContent='Ссылка скопирована.';}
+  catch {shareInput.focus();shareInput.select();status.textContent='Скопируйте ссылку из поля.';}
+}
+function generate(selected){
+  data.quest={...data.quest,selected,tasks:selected.flatMap(theme=>{
+    const pool=[...prompts[theme]];
+    return Array.from({length:selected.length===3?2:1},()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+  }),photos:{}};
+  save();draw();
+}
+document.addEventListener('click',event=>{
+  const action=event.target.closest('button')?.dataset.action;
+  if(!action)return;
+  if(action==='welcome'){mode='welcome';draw();return;}
+  if(action==='logout'){void logout();return;}
+  if(action==='demo'||action==='resume'||action==='setup'){openJournal(action);return;}
+  if(action==='seat-alphabet'||action==='seat-list'){generateSeating(action==='seat-alphabet');return;}
+  if(action==='generate-menu'){
+    if(data.menu.items.trim()&&!confirm('Заменить текущие пункты антименю подборкой?'))return;
+    data.menu.title=data.invitation.names?`Антименю · ${data.invitation.names}`:'Свадебное антименю';
+    data.menu.items=defaults.menu.items;
+    save();draw();return;
+  }
+  if(action==='mark-venue'){venueMarking=!venueMarking;firstCorner=null;draw();return;}
+  if(action==='remove-venue'){
+    data.seating.photo='';delete data.seating.area;venueMarking=false;firstCorner=null;save();draw();return;
+  }
+  if(action==='add-row'){
+    const rows=data[tab].rows;
+    rows.push(tab==='guests'?{...guestDefaults}:tab==='prep'?{title:'',done:false}:{title:'',due:'',status:'new',note:'',plan:'',paid:'',cost:''});
+    save();draw();
+    editor.querySelector(`[data-row="${rows.length-1}"]`)?.focus();return;
+  }
+  if(action.startsWith('delete-row:')){
+    const index=Number(action.slice(11)), rows=data[tab].rows;
+    if((rows[index].title||rows[index].name)&&!confirm('Удалить эту строку?'))return;
+    rows.splice(index,1);if(tab==='guests')invitedSelection.clear();save();draw();return;
+  }
+  if(action==='task-table'||action==='task-board'){taskView=action.slice(5);draw();return;}
+  if(action.startsWith('style-word:')){
+    const [,group,word]=action.split(':');
+    const words=data.style.words;
+    if(words[group]===word) delete words[group];
+    else words[group]=word;
+    if(mode==='setup'){
+      event.target.setAttribute('aria-pressed',String(words[group]===word));
+      for(const button of editor.querySelectorAll(`[data-action^="style-word:${group}:"]`)){
+        button.setAttribute('aria-pressed',String(button.dataset.action===`style-word:${group}:${words[group]}`));
+      }
+      editor.querySelector('[data-action="generate-style"]').disabled=!Object.keys(words).length;
+      return;
+    }
+    save();drawEditor();
+    editor.querySelector(`[data-action="${action}"]`)?.focus();
+    return;
+  }
+  if(action==='generate-style'){generateStyle();return;}
+  if(action==='share'){void shareQuest();return;}
+  if(action==='remove-cover'){data.style.photo='';save();draw();return;}
+  if(Object.hasOwn(sectionTitles,action)||action==='guest-cards'){venueMarking=false;firstCorner=null;tab=action;draw();return;}
+  if(action.startsWith('theme:')){
+    const theme=action.slice(6), selected=data.quest.selected;
+    if(selected.includes(theme)) selected.splice(selected.indexOf(theme),1);
+    else if(selected.length<6) selected.push(theme);
+    else {status.textContent='Можно выбрать максимум 6 тем.';return;}
+    save();drawEditor();return;
+  }
+  if(action.startsWith('remove:')){delete data.quest.photos[action.slice(7)];save();drawPreview();return;}
+  if(['generate','surprise'].includes(action)){
+    if(Object.keys(data.quest.photos).length&&!confirm('Заменить задания и убрать добавленные фотографии?'))return;
+    if(action==='generate'){generate([...data.quest.selected]);return;}
+    const pool=Object.keys(prompts);
+    generate(Array.from({length:4},()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0]));
+  }
+});
+editor.addEventListener('submit',async event=>{
+  if(event.target.id!=='setup-form')return;
+  event.preventDefault();
+  const values=new FormData(event.target);
+  const first=values.get('first').trim(),second=values.get('second').trim();
+  if(!first||!second){status.textContent='Впиши оба имени.';return;}
+  data.invitation.names=`${first} и ${second}`;
+  data.invitation.date=values.get('date');
+  generateStyle();
+  if(isHosted){
+    const submit=event.target.querySelector('button[type=submit]');
+    submit.disabled=true;
+    try {
+      const result=await requestJournal('project','POST',{data});
+      revision=result.revision;
+      owner=result.owner;
+    } catch(error){accountStatus.textContent=error.message;return;}
+    finally {submit.disabled=false;}
+  }
+  personalData=data;
+  mode='personal';tab='tasks';
+  if(!isHosted)save();
+  draw();
+});
+output.addEventListener('click',event=>{
+  const map=event.target.closest('[data-venue-map]');
+  if(!venueMarking||!map)return;
+  const bounds=map.getBoundingClientRect();
+  const point={
+    x:Math.round(percent((event.clientX-bounds.left)/bounds.width*100,0,100)),
+    y:Math.round(percent((event.clientY-bounds.top)/bounds.height*100,0,100))
+  };
+  if(!firstCorner){firstCorner=point;draw();return;}
+  data.seating.area=venueArea({
+    x:Math.min(firstCorner.x,point.x),y:Math.min(firstCorner.y,point.y),
+    width:Math.abs(firstCorner.x-point.x),height:Math.abs(firstCorner.y-point.y)
+  });
+  firstCorner=null;venueMarking=false;save();draw();
+});
+editor.addEventListener('change',event=>{
+  const field=event.target.dataset.venueBound;
+  if(!field||event.target.value==='')return;
+  data.seating.area=venueArea({...venueArea(data.seating.area),[field]:event.target.value});
+  save();draw();
+});
+editor.addEventListener('input',event=>{
+  if(mode==='setup'&&event.target.name){
+    const inputs=event.target.form.elements;
+    data.invitation.names=[inputs.first.value.trim(),inputs.second.value.trim()].filter(Boolean).join(' и ');
+    data.invitation.date=inputs.date.value;
+    drawPreview();return;
+  }
+  const {field:name,row,column}=event.target.dataset;
+  if(row!==undefined){
+    const value=event.target.type==='checkbox'?event.target.checked:event.target.value;
+    const planned=['plan','paid','cost'].includes(column);
+    const valid=!planned||!value.trim()||/^(\d{1,9})(?:[,.]\d{0,2})?$/.test(value.trim());
+    event.target.setAttribute('aria-invalid',String(!valid));
+    if(!valid){status.textContent='Введите сумму в евро с точностью до двух знаков после запятой.';return;}
+    data[tab].rows[Number(row)][column]=value;
+    if(column==='reply')event.target.closest('tr').classList.toggle('crossed',value==='no'||value==='absent');
+    save();drawPreview();return;
+  }
+  if(event.target.matches('[data-invite]')){
+    const index=Number(event.target.dataset.invite);
+    if(event.target.checked) invitedSelection.add(index);
+    else invitedSelection.delete(index);
+    drawPreview();return;
+  }
+  if(!name)return;
+  data[tab][name]=event.target.value;
+  if(name==='preset') Object.assign(data.style,presets[data.style.preset],{motif:''});
+  if(tab==='quest')shareInput.hidden=true;
+  save();
+  if(name==='preset')drawEditor();
+  if(['shape','names','date'].includes(name)){
+    if(name==='shape')drawEditor();
+    else {nav.querySelector('strong').textContent=data.invitation.names;nav.querySelector('small').textContent=showDate(data.invitation.date);}
+  }
+  drawPreview();
+});
+document.addEventListener('change',async event=>{
+  const index=event.target.dataset.photo, cover=event.target.matches('[data-cover]'),venue=event.target.matches('[data-venue]');
+  const journal=data;
+  const file=event.target.files?.[0], board=data.quest;
+  if((index===undefined&&!cover&&!venue)||!file)return;
+  try {
+    const bitmap=await createImageBitmap(file);
+    const scale=Math.min(1,1200/Math.max(bitmap.width,bitmap.height));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    const ctx=canvas.getContext('2d',{alpha:false});
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+    const image=canvas.toDataURL('image/jpeg',.76);
+    if(journal!==data)return;
+    if(venue){data.seating.photo=image;delete data.seating.area;venueMarking=false;firstCorner=null;save();if(tab==='seating')draw();return;}
+    if(cover){data.style.photo=image;save();if(tab==='style')draw();return;}
+    if(data.quest!==board)return;
+    board.photos[index]=image;
+    save();if(tab==='quest')drawPreview();
+  } catch {status.textContent='Не удалось открыть фото. Попробуйте JPEG, PNG или WebP.';}
+});
+document.querySelector('#print').addEventListener('click',()=>window.print());
+async function initialize(){
+  if(guestToken){
+    try {
+      const quest=await requestJournal('guest/'+encodeURIComponent(guestToken));
+      openGuestQuest(quest,guestToken);
+    } catch {
+      mode='guest';
+      document.body.classList.add('guest');
+      document.body.dataset.mode='guest';
+      document.querySelector('h1').textContent='Свадебный фотоквест';
+      output.textContent='Фотоквест недоступен. Проверьте ссылку у организатора.';
+      document.querySelector('#print').disabled=true;
+      return;
+    }
+  }
+  draw();
+  await startSession();
+}
+void initialize();
+</script>
+</html>

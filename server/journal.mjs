@@ -1,0 +1,245 @@
+import {createServer} from 'node:http';
+import {createHash, randomBytes, randomUUID} from 'node:crypto';
+import {execFile} from 'node:child_process';
+import {mkdir, readFile, rename, writeFile, stat} from 'node:fs/promises';
+import {resolve, sep, extname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const port=Number(process.env.PORT||3000);
+const origin=new URL(process.env.JOURNAL_ORIGIN||`http://localhost:${port}`).origin;
+const secure=origin.startsWith('https:');
+const development=process.env.JOURNAL_DEV_MAIL==='1' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+const source=fileURLToPath(new URL('../DreamDayJourneyJournal/wwwroot/',import.meta.url));
+const publicRoot=resolve(process.env.JOURNAL_WEB_ROOT||source);
+const storage=resolve(process.env.JOURNAL_DATA_DIR||'journal-data');
+if(storage===publicRoot||storage.startsWith(publicRoot+sep))throw new Error('Journal data must be outside the web root.');
+const storeFile=resolve(storage,'state.json');
+const staticTypes={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.wasm':'application/wasm','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.dll':'application/octet-stream'};
+const minute=60_000;
+const maxBody=16*1024*1024;
+const hash=value=>createHash('sha256').update(value).digest('hex');
+const secret=()=>randomBytes(32).toString('base64url');
+const normalizeEmail=value=>typeof value==='string'?value.trim().toLowerCase():'';
+const validEmail=value=>value.length<=254&&/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(value)&&!value.startsWith('-');
+const cookieName=secure?'__Host-journal':'journal';
+const attempts=new Map();
+let lock=Promise.resolve();
+
+await mkdir(storage,{recursive:true,mode:0o700});
+
+function transaction(work){
+  const operation=lock.then(async()=>{
+    let state;
+    try{state=JSON.parse(await readFile(storeFile,'utf8'));}
+    catch(error){if(error.code!=='ENOENT')throw error;state={tokens:{},sessions:{},projects:{}};}
+    const now=Date.now();
+    for(const collection of [state.tokens,state.sessions]){
+      for(const [id,value] of Object.entries(collection))if(value.expires<=now)delete collection[id];
+    }
+    const result=await work(state);
+    if(result.write){
+      await writeFile(storeFile+'.tmp',JSON.stringify(state),{mode:0o600});
+      await rename(storeFile+'.tmp',storeFile);
+    }
+    return result;
+  });
+  lock=operation.catch(()=>{});
+  return operation;
+}
+
+function allowed(key,maximum,window){
+  const now=Date.now();
+  for(const [id,value] of attempts)if(value.until<=now)attempts.delete(id);
+  const entry=attempts.get(key)||{count:0,until:now+window};
+  attempts.set(key,entry);
+  return ++entry.count<=maximum;
+}
+
+function sendMail(email,url,invite){
+  if(development){console.log(`[local mail] ${email} ${url}`);return Promise.resolve();}
+  const from=normalizeEmail(process.env.JOURNAL_MAIL_FROM);
+  if(!validEmail(from))return Promise.reject(new Error('Set JOURNAL_MAIL_FROM to a configured sender.'));
+  const subject=invite?'Invitation to Dream Day Journey Journal':'Sign in to Dream Day Journey Journal';
+  return new Promise((ok,fail)=>{
+    const child=execFile(process.env.JOURNAL_SENDMAIL||'/usr/sbin/sendmail',['-i','-f',from,email],{timeout:15000},error=>error?fail(error):ok());
+    child.stdin.on('error',()=>{});
+    child.stdin.end(`From: ${from}\r\nTo: ${email}\r\nSubject: ${subject}\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n${url}\r\n`);
+  });
+}
+
+async function body(req,limit=16384){
+  if(Number(req.headers['content-length'])>limit)throw Object.assign(new Error('Body too large'),{status:413});
+  const chunks=[];
+  let size=0;
+  for await(const chunk of req){
+    size+=chunk.length;
+    if(size>limit)throw Object.assign(new Error('Body too large'),{status:413});
+    chunks.push(chunk);
+  }
+  const input=Buffer.concat(chunks).toString();
+  try{return req.headers['content-type']?.startsWith('application/x-www-form-urlencoded')?Object.fromEntries(new URLSearchParams(input)):JSON.parse(input);}
+  catch{throw Object.assign(new Error('Invalid request'),{status:400});}
+}
+
+function json(res,status,value,headers={}){
+  res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers});
+  res.end(JSON.stringify(value));
+}
+
+const outcome=(status,value,write=false,headers={})=>({status,value,write,headers});
+const cookie=(value,age)=>`${cookieName}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${secure?'; Secure':''}`;
+const cookieToken=req=>req.headers.cookie?.split(';').map(value=>value.trim()).find(value=>value.startsWith(cookieName+'='))?.slice(cookieName.length+1)||'';
+const lookup=(state,token)=>state.sessions[hash(token)]?.email;
+const myProject=(state,email)=>Object.values(state.projects).find(project=>project.owner===email||project.partner===email);
+const signInUrl=token=>new URL('/journal/sign-in?token='+token,origin).href;
+const tokenPattern=/^[A-Za-z0-9_-]{43}$/;
+
+async function api(req,res,url){
+  const method=req.method;
+  const path=url.pathname;
+  if(method!=='GET'&&req.headers.origin!==origin)return json(res,403,{error:'Origin rejected'});
+  if(method==='POST'&&path==='/journal/request'){
+    const email=normalizeEmail((await body(req))?.email);
+    if(!validEmail(email))return json(res,400,{error:'Введите действительный email.'});
+    if(!allowed('ip:'+req.socket.remoteAddress,15,15*minute)||!allowed('mail:'+email,4,15*minute))
+      return json(res,429,{error:'Попробуйте снова через 15 минут.'});
+    const token=secret();
+    await transaction(state=>{
+      state.tokens[hash(token)]={email,expires:Date.now()+20*minute};
+      return {write:true};
+    });
+    try{await sendMail(email,signInUrl(token),false);}
+    catch{await transaction(state=>{delete state.tokens[hash(token)];return {write:true};});
+      return json(res,503,{error:'Почта временно недоступна.'});}
+    return json(res,200,{ok:true});
+  }
+  if(method==='GET'&&path.startsWith('/journal/guest/')){
+    const token=path.slice('/journal/guest/'.length);
+    if(!tokenPattern.test(token))return json(res,404,{error:'Фотоквест не найден.'});
+    const result=await transaction(state=>{
+      const project=Object.values(state.projects).find(item=>item.guestQuest?.token===token);
+      return project?outcome(200,project.guestQuest.content):outcome(404,{error:'Фотоквест не найден.'});
+    });
+    return json(res,result.status,result.value);
+  }
+  if(path==='/journal/sign-in'){
+    if(method==='GET'){
+      const token=url.searchParams.get('token')||'';
+      if(!tokenPattern.test(token))return json(res,400,{error:'Ссылка недействительна.'});
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store',
+        'Content-Security-Policy':"default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"});
+      return res.end(`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Войти в свадебный журнал</title><h1>Войти в свадебный журнал</h1><form action="/journal/sign-in" method="post"><input type="hidden" name="token" value="${token}"><button type="submit">Подтвердить вход</button></form></html>`);
+    }
+    if(method==='POST'){
+      const {token}=await body(req)||{};
+      if(typeof token!=='string'||!tokenPattern.test(token))return json(res,400,{error:'Ссылка недействительна.'});
+      const result=await transaction(state=>{
+        const entry=state.tokens[hash(token)];
+        if(!entry)return outcome(410,{error:'Ссылка уже использована или срок её действия истёк.'});
+        if(entry.project){
+          const project=state.projects[entry.project];
+          const existing=myProject(state,entry.email);
+          if(!project||project.invited!==entry.email||(existing&&existing.id!==project.id))
+            return outcome(409,{error:'Это приглашение больше не действует.'});
+          project.partner=entry.email;
+          delete project.invited;
+        }
+        delete state.tokens[hash(token)];
+        delete state.sessions[hash(cookieToken(req))];
+        const session=secret(), seconds=30*24*60*60;
+        state.sessions[hash(session)]={email:entry.email,expires:Date.now()+seconds*1000};
+        return outcome(303,{},true,{Location:'/studio/?signed-in=1','Set-Cookie':cookie(session,seconds)});
+      });
+      return json(res,result.status,result.value,result.headers);
+    }
+  }
+
+  const input=method==='POST'||method==='PUT'?await body(req,path==='/journal/project'?maxBody:16384):null;
+  const result=await transaction(state=>{
+    const token=cookieToken(req),email=lookup(state,token);
+    if(path==='/journal/session'&&method==='GET')return outcome(200,{enabled:true,email:email||null});
+    if(!email)return outcome(401,{error:'Войдите в журнал.'});
+    if(path==='/journal/logout'&&method==='POST'){
+      delete state.sessions[hash(token)];
+      return outcome(200,{ok:true},true,{'Set-Cookie':cookie('',0)});
+    }
+    const project=myProject(state,email);
+    if(path==='/journal/project'){
+      if(method==='GET')return outcome(200,{project:project?{data:project.data,revision:project.revision,owner:project.owner===email}:null});
+      const journal=input?.data;
+      if(!journal||typeof journal!=='object'||Array.isArray(journal)||typeof journal.invitation?.names!=='string'||!journal.invitation.names.trim())
+        return outcome(400,{error:'Укажите имена пары.'});
+      if(method==='POST'){
+        if(project)return outcome(409,{error:'У этого аккаунта уже есть журнал.'});
+        const id=randomUUID();
+        state.projects[id]={id,owner:email,data:journal,revision:1};
+        return outcome(201,{revision:1,owner:true},true);
+      }
+      if(method==='PUT'){
+        if(!project)return outcome(404,{error:'Журнал не найден.'});
+        if(input.revision!==project.revision)return outcome(409,{error:'Журнал изменился на другом устройстве. Скопируйте нужные правки и обновите страницу.'});
+        project.data=journal;
+        return outcome(200,{revision:++project.revision},true);
+      }
+    }
+    if(path==='/journal/guest-link'&&method==='POST'){
+      if(!project)return outcome(404,{error:'Журнал не найден.'});
+      const {title,tasks,style}=input||{};
+      if(typeof title!=='string'||title.length>300||!Array.isArray(tasks)||!tasks.length||
+        tasks.length>12||!tasks.every(task=>typeof task==='string'&&task.length<=300))
+        return outcome(400,{error:'Сначала создайте задания фотоквеста.'});
+      const publicStyle=Object.fromEntries(['preset','paper','ink','line','font','frame','motif']
+        .filter(field=>typeof style?.[field]==='string'&&style[field].length<=40)
+        .map(field=>[field,style[field]]));
+      const token=project.guestQuest?.token||secret();
+      project.guestQuest={token,content:{title,tasks,style:publicStyle}};
+      return outcome(200,{token},true);
+    }
+    if(path==='/journal/invite'&&method==='POST'){
+      if(!project||project.owner!==email)return outcome(403,{error:'Приглашение может отправить владелец журнала.'});
+      const partner=normalizeEmail(input?.email);
+      if(!validEmail(partner)||partner===email)return outcome(400,{error:'Введите email второго партнёра.'});
+      if(project.partner||myProject(state,partner))return outcome(409,{error:'К журналу уже подключён партнёр или у этого email есть свой журнал.'});
+      if(!allowed('invite:'+email,6,60*minute))return outcome(429,{error:'Попробуйте снова позже.'});
+      const token=secret();
+      for(const [id,entry] of Object.entries(state.tokens))if(entry.project===project.id)delete state.tokens[id];
+      project.invited=partner;
+      state.tokens[hash(token)]={email:partner,project:project.id,expires:Date.now()+24*60*minute};
+      return {...outcome(200,{ok:true},true),mail:{partner,token}};
+    }
+    return outcome(404,{error:'Не найдено.'});
+  });
+  if(result.mail){
+    const {partner,token}=result.mail;
+    try{await sendMail(partner,signInUrl(token),true);}
+    catch{
+      await transaction(state=>{delete state.tokens[hash(token)];return {write:true};});
+      return json(res,503,{error:'Почта временно недоступна.'});
+    }
+  }
+  return json(res,result.status,result.value,result.headers);
+}
+
+async function serve(req,res){
+  res.setHeader('Referrer-Policy','no-referrer');
+  res.setHeader('X-Content-Type-Options','nosniff');
+  const url=new URL(req.url,origin);
+  if(url.pathname.startsWith('/journal/'))return api(req,res,url);
+  if(!['GET','HEAD'].includes(req.method))return json(res,405,{error:'Method not allowed'});
+  if(url.pathname==='/'&&!url.searchParams.has('demo')){
+    res.writeHead(302,{Location:'/studio/'});return res.end();
+  }
+  let path=resolve(publicRoot,'.'+decodeURIComponent(url.pathname));
+  if(path!==publicRoot&&!path.startsWith(publicRoot+sep))return json(res,404,{error:'Not found'});
+  if((await stat(path).catch(()=>null))?.isDirectory())path=resolve(path,'index.html');
+  if(!(await stat(path).catch(()=>null))?.isFile()&&['/create-board','/wedding-demo'].includes(url.pathname))path=resolve(publicRoot,'index.html');
+  const content=await readFile(path).catch(error=>{if(error.code==='ENOENT')return null;throw error;});
+  if(!content)return json(res,404,{error:'Not found'});
+  res.writeHead(200,{'Content-Type':staticTypes[extname(path)]||'application/octet-stream'});
+  res.end(req.method==='HEAD'?undefined:content);
+}
+
+createServer((req,res)=>serve(req,res).catch(error=>{
+  if(!error.status)console.error(error.message);
+  if(!res.headersSent)json(res,error.status||500,{error:error.status?'Некорректный запрос.':'Ошибка сервера.'});
+})).listen(port,development?'127.0.0.1':'0.0.0.0',()=>console.log(`Journal: ${origin}`));
