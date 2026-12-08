@@ -257,7 +257,7 @@ function reportWelcome(message){
   welcomeStatus.hidden=!message;
 }
 const partnerForm=document.querySelector('#partner-form');
-let accountEmail=null, sessionReady=false, serverEnabled=false, revision=0, owner=false;
+let accountEmail=null, sessionReady=false, serverEnabled=false, razorPages=false, revision=0, owner=false;
 let pendingSave=null, saveTimer=null, saving=null;
 
 async function requestJournal(path,method='GET',data){
@@ -279,6 +279,7 @@ async function startSession(){
   try {
     const session=await requestJournal('session');
     serverEnabled=session.enabled===true;
+    razorPages=session.razorPages===true;
     accountEmail=session.email||null;
     if(accountEmail){
       const {project}=await requestJournal('project');
@@ -298,7 +299,12 @@ async function startSession(){
   if(accountEmail){
     account.hidden=false;
     updateAccountControls();
-    if(new URLSearchParams(location.search).has('signed-in')){
+    const query=new URLSearchParams(location.search);
+    if(personalData&&['tasks','invitation','guest-cards'].includes(query.get('view'))){
+      openJournal('resume');
+      tab=query.get('view');
+      draw();
+    } else if(query.has('signed-in')||query.get('view')==='tasks'){
       history.replaceState(null,'',location.pathname);
       openJournal(personalData?'resume':'setup');
     }
@@ -641,6 +647,11 @@ function drawPreview(){
   sheet.style.setProperty('--sheet-font',['Arial','Georgia','Times New Roman'].includes(style.font)?style.font:'Georgia');
   document.querySelector('#print').disabled=tab==='quest'&&!q.tasks.length;
 }
+async function openRazorGuests(){
+  if(saving)await saving;
+  if(pendingSave&&!(await flushSave()))return;
+  location.href=new URL('../guests',location.href);
+}
 function draw(){
   shareInput.hidden=true;
   document.querySelector('#quest-qr').hidden=true;
@@ -732,6 +743,7 @@ document.addEventListener('click',event=>{
   if(action==='generate-style'){generateStyle();return;}
   if(action==='share'){void shareQuest();return;}
   if(action==='remove-cover'){data.style.photo='';save();draw();return;}
+  if(action==='guests'&&mode==='personal'&&razorPages){void openRazorGuests();return;}
   if(Object.hasOwn(sectionTitles,action)||action==='guest-cards'){venueMarking=false;firstCorner=null;tab=action;draw();return;}
   if(action.startsWith('theme:')){
     const theme=action.slice(6), selected=data.quest.selected;

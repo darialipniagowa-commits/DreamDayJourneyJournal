@@ -1,0 +1,83 @@
+.welcome-book {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 1150px;
+    min-height: min(660px, 85dvh);
+    margin-inline: auto;
+    border: 1px solid #c6b59b;
+    border-radius: 1.35rem;
+    background: #e9dac4;
+    box-shadow: 0 2px #c6b59b, 0 5px #f4e9d8, 0 8px #d9c9ae, 0 20px 34px #57442b25;
+}
+
+.page {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    min-width: 0;
+    padding: clamp(1.5rem, 4vw, 4rem);
+    text-align: center;
+}
+
+.intro {
+    border-radius: 1.3rem .25rem .25rem 1.3rem;
+    background:
+        radial-gradient(ellipse at 0 5%, #f9e3d3, transparent 49%),
+        radial-gradient(ellipse at 95% 0, #e2ebd8, transparent 42%),
+        radial-gradient(ellipse at 0 100%, #e1edf0, transparent 43%), #fffdf8;
+}
+
+.example {
+    border-radius: .25rem 1.3rem 1.3rem .25rem;
+    background:
+        radial-gradient(ellipse at 100% 100%, #f5ded1ad, transparent 49%),
+        radial-gradient(ellipse at 100% 0, #dce8edc2, transparent 56%),
+        repeating-linear-gradient(transparent 0 29px, #bba78d21 29px 30px), #fffaf1;
+}
+
+.welcome-book::after {
+    content: "";
+    position: absolute;
+    inset: .35rem auto .35rem calc(50% - .38rem);
+    width: .76rem;
+    border-radius: 1rem;
+    background: linear-gradient(90deg, #c0aa8d, #e6d6c1 45%, #ae977b);
+}
+
+h1, h2 { margin: 0; font-family: var(--journal-serif); font-weight: 400; line-height: 1.12; }
+h1 { font-size: clamp(2.05rem, 4.1vw, 4.05rem); }
+h1 span { display: block; }
+h2 { font-size: clamp(1.65rem, 3vw, 3rem); }
+.tagline { font: italic 1.1rem/1.5 var(--journal-serif); }
+.actions { display: grid; gap: .65rem; }
+button, .button {
+    min-height: 44px;
+    padding: .65rem 1rem;
+    border: 1px solid #968975;
+    border-radius: .5rem;
+    color: #38332d;
+    background: #fffdf8;
+    text-decoration: none;
+    cursor: pointer;
+}
+.primary { background: #e2ebd8; border-color: #9fad93; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid #6b5871; outline-offset: 3px; }
+.sign-in { width: min(100%, 22rem); margin-block-start: 1rem; text-align: start; }
+.sign-in input, .sign-in button { display: block; width: 100%; margin-top: .35rem; }
+.sign-in input { min-height: 44px; padding: .55rem; border: 1px solid #968975; border-radius: .4rem; }
+.message, .support { margin-block: .8rem 0; color: #645e56; font-size: .9rem; }
+.index-tabs { position: absolute; inset: 14% -.8rem 15% auto; display: grid; align-content: space-between; z-index: -1; }
+.index-tabs i { width: 1.8rem; height: 2rem; border-radius: 0 .45rem .45rem 0; background: #f7edc9; }
+.index-tabs i:nth-child(2) { background: #e1edf0; }
+.index-tabs i:nth-child(3) { background: #eee3f1; }
+.index-tabs i:nth-child(4) { background: #e2ebd8; }
+
+@media (max-width: 720px) {
+    .welcome-book { grid-template-columns: 1fr; min-height: auto; }
+    .welcome-book::after { display: none; }
+    .intro { border-radius: 1.3rem 1.3rem 0 0; }
+    .example { border-radius: 0 0 1.3rem 1.3rem; border-top: 1px solid #d7cebe; }
+    .index-tabs { inset-inline-end: -.45rem; }
+}

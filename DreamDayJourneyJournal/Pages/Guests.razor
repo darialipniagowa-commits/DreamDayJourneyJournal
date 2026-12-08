@@ -1,0 +1,194 @@
+@page "/guests"
+@layout JournalLayout
+@using System.Text.Json
+@using System.Text.Json.Nodes
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<PageTitle>Гости — Dream Day Journey Journal</PageTitle>
+<NavigationLock ConfirmExternalNavigation="@dirty" />
+
+<section class="guest-book" aria-labelledby="guest-heading">
+    <button type="button" class="back" @onclick="() => OpenStudio(\"tasks\")">← Журнал</button>
+    <h1 id="guest-heading">Список гостей</h1>
+    @if (loading)
+    {
+        <p role="status">Загружаем список…</p>
+    }
+    else if (project is null)
+    {
+        <p role="status">@message</p>
+        <a href="./">На главную</a>
+    }
+    else
+    {
+        <p>Приглашены: @InvitedCount · Придут: @ComingCount</p>
+        @if (guests.Count == 0)
+        {
+            <p>Список пока пуст. Добавьте первого гостя.</p>
+        }
+        else
+        {
+            <div class="guest-table">
+                <table>
+                    <thead>
+                        <tr><th scope="col">Имя</th><th scope="col">Приглашён</th><th scope="col">Ответ</th><th scope="col">Действие</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var guest in guests)
+                        {
+                            <tr @key="guest">
+                                <td><input aria-label="Имя гостя" class="@((guest.Reply is "no" or "absent") ? "crossed" : null)"
+                                    @bind="guest.Name" @bind:event="oninput" @bind:after="MarkDirty" disabled="@saving" /></td>
+                                <td><input aria-label="Отметить как приглашённого" type="checkbox"
+                                    @bind="guest.Invited" @bind:after="MarkDirty" disabled="@saving" /></td>
+                                <td>
+                                    <select aria-label="Ответ гостя" @bind="guest.Reply" @bind:after="MarkDirty" disabled="@saving">
+                                        <option value="waiting">Ждём ответ</option>
+                                        <option value="yes">Придёт</option>
+                                        <option value="no">Не придёт</option>
+                                        <option value="absent">Не пришёл</option>
+                                    </select>
+                                </td>
+                                <td><button type="button" @onclick="() => RemoveGuest(guest)" disabled="@saving">Удалить</button></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <div class="guest-actions">
+            <button type="button" @onclick="AddGuest" disabled="@saving">Добавить гостя</button>
+            <button type="button" class="primary" @onclick="SaveAsync" disabled="@(!dirty || saving)">Сохранить</button>
+            <button type="button" @onclick="() => OpenStudio(\"guest-cards\")" disabled="@(dirty || saving)">Именные карточки</button>
+            <button type="button" @onclick="() => OpenStudio(\"invitation\")" disabled="@(dirty || saving)">Пригласительные</button>
+        </div>
+        @if (dirty)
+        {
+            <p class="hint">Сохраните изменения перед переходом к карточкам или приглашениям.</p>
+        }
+        <p role="status">@message</p>
+    }
+</section>
+
+@code {
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private readonly List<Guest> guests = [];
+    private JournalProject? project;
+    private bool loading = true;
+    private bool dirty;
+    private bool saving;
+    private string? message;
+
+    private int InvitedCount => guests.Count(guest => guest.Invited && !string.IsNullOrWhiteSpace(guest.Name));
+    private int ComingCount => guests.Count(guest => guest.Reply == "yes" && !string.IsNullOrWhiteSpace(guest.Name));
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            using var response = await Http.GetAsync("journal/project");
+            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                message = "Войдите в журнал, чтобы увидеть список гостей.";
+                return;
+            }
+
+            response.EnsureSuccessStatusCode();
+            var journal = (await response.Content.ReadFromJsonAsync<ProjectResponse>())?.Project;
+            if (journal is null)
+            {
+                message = "Сначала создайте свадебный проект.";
+                return;
+            }
+
+            var rows = journal.Data["guests"]?["rows"]?.Deserialize<List<Guest>>(JsonOptions);
+            if (rows is not null) guests.AddRange(rows);
+            project = journal;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException)
+        {
+            message = "Не удалось открыть журнал. Проверьте подключение к серверу.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private void AddGuest()
+    {
+        guests.Add(new Guest());
+        MarkDirty();
+    }
+
+    private void RemoveGuest(Guest guest)
+    {
+        guests.Remove(guest);
+        MarkDirty();
+    }
+
+    private void MarkDirty()
+    {
+        dirty = true;
+        message = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (project is null || saving || !dirty) return;
+
+        saving = true;
+        try
+        {
+            var updated = (JsonObject)project.Data.DeepClone();
+            if (updated["guests"] is not JsonObject guestSection)
+            {
+                guestSection = new JsonObject();
+                updated["guests"] = guestSection;
+            }
+            guestSection["rows"] = JsonSerializer.SerializeToNode(guests, JsonOptions);
+
+            using var response = await Http.PutAsJsonAsync("journal/project", new { data = updated, revision = project.Revision });
+            if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
+            {
+                message = "Журнал изменился на другом устройстве. Ваши правки остались на экране.";
+                return;
+            }
+
+            response.EnsureSuccessStatusCode();
+            var saved = await response.Content.ReadFromJsonAsync<RevisionResponse>();
+            if (saved is null) throw new JsonException();
+            project = new JournalProject(updated, saved.Revision);
+            dirty = false;
+            message = "Список гостей сохранён.";
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException)
+        {
+            message = "Не удалось сохранить список. Попробуйте ещё раз.";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private void OpenTasks() => OpenStudio("tasks");
+    private void OpenCards() => OpenStudio("guest-cards");
+    private void OpenInvitations() => OpenStudio("invitation");
+
+    private void OpenStudio(string view) => Navigation.NavigateTo($"studio/index.html?view={view}", forceLoad: true);
+
+    private sealed record ProjectResponse(JournalProject? Project);
+    private sealed record JournalProject(JsonObject Data, int Revision);
+    private sealed record RevisionResponse(int Revision);
+
+    private sealed class Guest
+    {
+        public Guest() { }
+
+        public string Name { get; set; } = "";
+        public bool Invited { get; set; }
+        public string Reply { get; set; } = "waiting";
+    }
+}

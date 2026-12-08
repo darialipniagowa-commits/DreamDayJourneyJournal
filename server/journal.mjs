@@ -11,6 +11,7 @@ const secure=origin.startsWith('https:');
 const development=process.env.JOURNAL_DEV_MAIL==='1' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
 const source=fileURLToPath(new URL('../DreamDayJourneyJournal/wwwroot/',import.meta.url));
 const publicRoot=resolve(process.env.JOURNAL_WEB_ROOT||source);
+const servesRazor=publicRoot!==resolve(source);
 const storage=resolve(process.env.JOURNAL_DATA_DIR||'journal-data');
 if(storage===publicRoot||storage.startsWith(publicRoot+sep))throw new Error('Journal data must be outside the web root.');
 const storeFile=resolve(storage,'state.json');
@@ -172,7 +173,7 @@ async function api(req,res,url){
   const input=method==='POST'||method==='PUT'?await body(req,path==='/journal/project'?maxBody:16384):null;
   const result=await transaction(state=>{
     const token=cookieToken(req),email=lookup(state,token);
-    if(path==='/journal/session'&&method==='GET')return outcome(200,{enabled:true,email:email||null});
+    if(path==='/journal/session'&&method==='GET')return outcome(200,{enabled:true,email:email||null,razorPages:servesRazor});
     if(!email)return outcome(401,{error:'Войдите в журнал.'});
     if(path==='/journal/logout'&&method==='POST'){
       delete state.sessions[hash(token)];
@@ -241,13 +242,13 @@ async function serve(req,res){
   const url=new URL(req.url,origin);
   if(url.pathname.startsWith('/journal/'))return api(req,res,url);
   if(!['GET','HEAD'].includes(req.method))return json(res,405,{error:'Method not allowed'});
-  if(url.pathname==='/'&&!url.searchParams.has('demo')){
+  if(url.pathname==='/'&&!servesRazor&&!url.searchParams.has('demo')){
     res.writeHead(302,{Location:'/studio/index.html'});return res.end();
   }
   let path=resolve(publicRoot,'.'+decodeURIComponent(url.pathname));
   if(path!==publicRoot&&!path.startsWith(publicRoot+sep))return json(res,404,{error:'Not found'});
   if((await stat(path).catch(()=>null))?.isDirectory())path=resolve(path,'index.html');
-  if(!(await stat(path).catch(()=>null))?.isFile()&&['/create-board','/wedding-demo'].includes(url.pathname))path=resolve(publicRoot,'index.html');
+  if(!(await stat(path).catch(()=>null))?.isFile()&&['/create-board','/wedding-demo','/guests'].includes(url.pathname.replace(/\/$/,'')))path=resolve(publicRoot,'index.html');
   const content=await readFile(path).catch(error=>{if(error.code==='ENOENT')return null;throw error;});
   if(!content)return json(res,404,{error:'Not found'});
   res.writeHead(200,{'Content-Type':staticTypes[extname(path)]||'application/octet-stream'});
