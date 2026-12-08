@@ -57,11 +57,14 @@
                 @mainBoard.BoardDescription
             </p>
 
-            <div class="photo-board">
+            <div class="photo-board demo-photo-board">
+                <img class="demo-board-art" src="images/darja-janis/photo-quest-board.webp"
+                     alt="" width="1024" height="1536" />
 
                 @foreach (var slot in mainBoard.Slots)
                 {
                     <article class="photo-slot @slot.LayoutClass"
+                             data-slot="@slot.Id"
                              @key="slot.Id">
 
                         <div class="@GetPhotoFrameClass(slot.Id)"
@@ -82,7 +85,8 @@
                             else
                             {
                                 <label class="photo-upload-trigger"
-                                       for="@GetPhotoInputId(slot.Id)">
+                                       for="@GetPhotoInputId(slot.Id)"
+                                       data-html2canvas-ignore="true">
 
                                     <span class="photo-frame-plus">
                                         +
@@ -106,7 +110,7 @@
 
                         </div>
 
-                        <p class="photo-slot-title">
+                        <p class="photo-slot-title visually-hidden">
                             @slot.Title
                         </p>
 
@@ -201,6 +205,8 @@
     </main>
 
 </section>
+
+<WeddingDemoGallery />
 
 @code {
     private const long MaximumPhotoSize =
