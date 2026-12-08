@@ -1,5 +1,6 @@
 ﻿@page "/"
 @page "/wedding-demo"
+@page "/studio"
 
 @using Microsoft.AspNetCore.Components.Forms
 @using Microsoft.JSInterop
@@ -40,7 +41,7 @@
             Создать свой
         </button>
 
-        <a class="board-tab" href="studio/">Свадебная студия</a>
+        <a class="board-tab" href="studio/index.html">Свадебная студия</a>
 
     </nav>
 
@@ -231,7 +232,7 @@
     {
         if (Demo != "1" && Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0] != "wedding-demo")
         {
-            Navigation.NavigateTo("studio/", forceLoad: true, replace: true);
+            Navigation.NavigateTo("studio/index.html", forceLoad: true, replace: true);
         }
     }
 

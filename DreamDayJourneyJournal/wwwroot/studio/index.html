@@ -63,12 +63,6 @@ body:not([data-mode]) main,body:not([data-mode]) nav,body:not([data-mode]) heade
 body[data-mode=welcome]>header,body[data-mode=welcome]>nav,body[data-mode=welcome]>main,
 body:not([data-mode=welcome]) #welcome,body[data-mode=setup]>nav,body[data-mode=guest]>nav{display:none}
 #welcome{padding:clamp(18px,6vw,78px);max-width:980px;margin:auto}
-.welcome-cover{padding:clamp(28px,8vw,95px);border:1px solid #bdab8a;background:#fff9ed;
-  box-shadow:0 12px 30px #49372624,inset 8px 0 #e7d8bc;position:relative}
-.welcome-cover h2{color:var(--wine);font:clamp(46px,10vw,112px)/.88 Georgia,serif;letter-spacing:-.06em;margin-bottom:26px}
-.welcome-cover p{max-width:38ch;color:var(--muted)}
-.example{border-top:1px solid var(--line);margin-top:32px;padding-top:16px}
-.example h3{margin:0 0 5px;font-size:26px}.example a{align-self:center;color:var(--wine)}
 body:is([data-mode=personal],[data-mode=demo]){display:grid;grid-template-columns:clamp(164px,20vw,240px) minmax(0,1080px);align-content:start;justify-content:center;gap:0 14px;padding:0 16px}
 body:is([data-mode=personal],[data-mode=demo])>header{grid-column:1/-1;width:100%;margin:0;padding:16px 0}
 body:is([data-mode=personal],[data-mode=demo])>header h1{font-size:clamp(29px,4vw,48px);margin:0}
@@ -122,23 +116,35 @@ body[data-mode=guest] .account{display:none}
 body:is([data-mode=demo],[data-mode=personal]) .account{grid-column:1/-1;width:100%;margin:0 auto}
 @media print{.account{display:none}}
 </style>
+<link rel="stylesheet" href="journal-typography.css">
+<link rel="stylesheet" href="journal-theme.css">
 <header><button class="back" data-action="welcome">Свадебная студия</button><h1>Свадебный журнал</h1></header>
-<section id="welcome" aria-label="Начало">
-  <article class="welcome-cover">
-    <h2>Свадебный<br>журнал</h2>
-    <p>Запишите планы, соберите гостей и оформите материалы к свадьбе в одном стиле.</p>
-    <div class="actions">
-      <button class="primary" data-action="setup">Создать свой свадебный проект</button>
-      <button data-action="resume" id="resume">Войти в журнал</button>
+<section id="welcome" aria-labelledby="welcome-title">
+  <article class="welcome-spread" lang="en">
+    <div class="welcome-page welcome-intro">
+      <h1 id="welcome-title"><span>Welcome to the</span> Dream Day Journey Journal</h1>
+      <p class="welcome-tagline">Plan your wedding together, one page at a time.</p>
+      <div class="welcome-actions">
+        <button class="primary" data-action="setup">Create a wedding project</button>
+        <button data-action="resume" id="resume">Sign in</button>
+      </div>
+      <form id="login-form" class="welcome-login" hidden>
+        <label for="welcome-email">Email address</label>
+        <input id="welcome-email" name="email" type="email" autocomplete="email" required>
+        <button class="primary" type="submit">Send sign-in link</button>
+      </form>
+      <p class="welcome-status" id="welcome-status" role="status" hidden></p>
+      <p id="support-journal" hidden><a rel="noopener noreferrer" target="_blank">Support the journal with Revolut</a></p>
     </div>
-    <div class="example">
-      <h3>Дарья и Янис</h3><time datetime="2026-09-19">19 сентября 2026</time>
-      <div class="actions"><button data-action="demo">Открыть деможурнал</button><a href="../?demo=1">Оригинальный фотоквест</a></div>
+    <div class="welcome-page welcome-example">
+      <h2>Darja &amp; Jānis</h2>
+      <p>Wedding Photo Album</p>
+      <a class="example-link" href="../?demo=1">Open example</a>
     </div>
+    <div class="welcome-tabs" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
   </article>
 </section>
 <section class="account" hidden aria-label="Вход в журнал">
-  <form id="login-form" hidden><label>Email<input name="email" type="email" autocomplete="email" required></label><button class="primary">Отправить ссылку для входа</button></form>
   <div id="account-actions" hidden><span id="account-email"></span> <button type="button" data-action="logout">Выйти</button></div>
   <form id="partner-form" hidden><label>Email второго партнёра<input name="email" type="email" required></label><button>Пригласить партнёра</button></form>
   <p id="account-status" role="status"></p>
@@ -243,6 +249,13 @@ if(isHosted)personalData=null;
 const account=document.querySelector('.account');
 const accountStatus=document.querySelector('#account-status');
 const loginForm=document.querySelector('#login-form');
+const welcomeStatus=document.querySelector('#welcome-status');
+const welcomeButtons=document.querySelectorAll('.welcome-actions button');
+
+function reportWelcome(message){
+  welcomeStatus.textContent=message;
+  welcomeStatus.hidden=!message;
+}
 const partnerForm=document.querySelector('#partner-form');
 let accountEmail=null, sessionReady=false, serverEnabled=false, revision=0, owner=false;
 let pendingSave=null, saveTimer=null, saving=null;
@@ -262,6 +275,7 @@ function updateAccountControls(){
 
 async function startSession(){
   if(!isHosted||guest||guestToken)return;
+  for(const button of welcomeButtons)button.disabled=true;
   try {
     const session=await requestJournal('session');
     serverEnabled=session.enabled===true;
@@ -276,9 +290,11 @@ async function startSession(){
       }
     }
   } catch {
-    accountStatus.textContent='Не удалось проверить вход. Обновите страницу, чтобы повторить.';
-    account.hidden=false;
-  } finally {sessionReady=true;}
+    reportWelcome('Sign-in is unavailable here. You can still open the Wedding Photo Album example.');
+  } finally {
+    sessionReady=true;
+    for(const button of welcomeButtons)button.disabled=false;
+  }
   if(accountEmail){
     account.hidden=false;
     updateAccountControls();
@@ -291,15 +307,20 @@ async function startSession(){
 
 function openJournal(action){
   if(action!=='demo'&&isHosted){
-    account.hidden=false;
-    if(!sessionReady){accountStatus.textContent='Проверяем вход…';return;}
-    if(!serverEnabled){accountStatus.textContent='Для входа нужен сервер журнала. Демо доступно со стартовой страницы.';return;}
-    if(!accountEmail){loginForm.hidden=false;loginForm.elements.email.focus();return;}
-    if(action==='resume'&&!personalData)action='setup';
-    if(action==='setup'&&personalData){
-      accountStatus.textContent='У вас уже есть журнал.';
-      action='resume';
+    if(!sessionReady)return;
+    if(!serverEnabled){reportWelcome('Sign-in requires the journal server. You can still open the example.');return;}
+    if(!accountEmail){
+      reportWelcome('');
+      loginForm.hidden=false;
+      loginForm.elements.email.focus();
+      return;
     }
+    account.hidden=false;
+    action=personalData?'resume':'setup';
+  }
+  if(action==='resume'&&!isHosted&&!personalData){
+    reportWelcome('Open the journal on its server to sign in by email.');
+    return;
   }
   if(action==='setup'&&personalData&&!confirm('Заменить текущий личный журнал после заполнения нового?'))return;
   if(action==='demo'||(action==='resume'&&!personalData))data=demoData;
@@ -325,19 +346,19 @@ async function flushSave(){
   return success;
 }
 
-async function submitEmail(form,path,message){
+async function submitEmail(form,path,message,report=value=>accountStatus.textContent=value){
   const submit=form.querySelector('button');
   submit.disabled=true;
   try {
     await requestJournal(path,'POST',{email:new FormData(form).get('email')});
-    accountStatus.textContent=message;
-  } catch(error){accountStatus.textContent=error.message;}
+    report(message);
+  } catch(error){report(error.message);}
   finally {submit.disabled=false;}
 }
 
 loginForm.addEventListener('submit',event=>{
   event.preventDefault();
-  void submitEmail(loginForm,'request','Если письмо не видно, проверьте папку «Спам». Ссылка действует 20 минут.');
+  void submitEmail(loginForm,'request','Check your inbox for the sign-in link. It expires in 20 minutes.',reportWelcome);
 });
 partnerForm.addEventListener('submit',event=>{
   event.preventDefault();
@@ -830,6 +851,16 @@ document.addEventListener('change',async event=>{
   } catch {status.textContent='Не удалось открыть фото. Попробуйте JPEG, PNG или WebP.';}
 });
 document.querySelector('#print').addEventListener('click',()=>window.print());
+async function loadSupportLink(){
+  if(!isHosted||guest||guestToken)return;
+  try {
+    const {url}=await requestJournal('support');
+    if(!url)return;
+    const section=document.querySelector('#support-journal');
+    section.querySelector('a').href=url;
+    section.hidden=false;
+  } catch {}
+}
 async function initialize(){
   if(guestToken){
     try {
@@ -846,7 +877,7 @@ async function initialize(){
     }
   }
   draw();
-  await startSession();
+  await Promise.all([startSession(),loadSupportLink()]);
 }
 void initialize();
 </script>
