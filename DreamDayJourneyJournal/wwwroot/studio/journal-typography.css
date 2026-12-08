@@ -1,0 +1,37 @@
+:root {
+  --journal-display: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --journal-body: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --journal-title: clamp(2.15rem, 4.2vw, 4.5rem);
+  --journal-heading: clamp(1.55rem, 2.4vw, 2.5rem);
+}
+
+body[data-mode="welcome"],
+body[data-mode="setup"],
+body[data-mode="personal"] {
+  font-family: var(--journal-body);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.welcome-spread h1,
+.welcome-spread h2,
+body[data-mode="personal"] > header h1,
+body[data-mode="personal"] > nav strong,
+body[data-mode="personal"] .editor h2,
+body[data-mode="personal"] .lane h3,
+body[data-mode="personal"] .task strong {
+  font-family: var(--journal-display);
+  font-weight: 400;
+  line-height: 1.16;
+}
+
+.welcome-spread h1 { font-size: var(--journal-title); letter-spacing: -.025em; }
+.welcome-spread h2 { font-size: var(--journal-heading); }
+.welcome-spread .welcome-tagline { font-family: var(--journal-display); font-style: italic; }
+body[data-mode="personal"] > nav button {
+  font-family: var(--journal-display);
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+body[data-mode="personal"] .task strong { font-size: 1.12rem; }
+body[data-mode="personal"] .task p + p { font-size: .85rem; font-variant-numeric: tabular-nums; }

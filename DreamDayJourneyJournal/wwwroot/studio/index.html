@@ -122,20 +122,26 @@ body[data-mode=guest] .account{display:none}
 body:is([data-mode=demo],[data-mode=personal]) .account{grid-column:1/-1;width:100%;margin:0 auto}
 @media print{.account{display:none}}
 </style>
+<link rel="stylesheet" href="journal-typography.css">
+<link rel="stylesheet" href="journal-theme.css">
 <header><button class="back" data-action="welcome">Свадебная студия</button><h1>Свадебный журнал</h1></header>
-<section id="welcome" aria-label="Начало">
-  <article class="welcome-cover">
-    <h2>Свадебный<br>журнал</h2>
-    <p>Запишите планы, соберите гостей и оформите материалы к свадьбе в одном стиле.</p>
-    <div class="actions">
-      <button class="primary" data-action="setup">Создать свой свадебный проект</button>
-      <button data-action="resume" id="resume">Войти в журнал</button>
+<section id="welcome" aria-label="Welcome">
+  <article class="welcome-spread" lang="en">
+    <div class="welcome-page welcome-intro">
+      <h1><span>Welcome to the</span> Dream Day Journey Journal</h1>
+      <p class="welcome-tagline">Plan your wedding together, one page at a time.</p>
+      <div class="welcome-actions">
+        <button class="primary" data-action="setup">Create a wedding project</button>
+        <button data-action="resume" id="resume">Sign in</button>
+      </div>
+      <p id="support-journal" hidden><a rel="noopener noreferrer" target="_blank">Support the journal with Revolut</a></p>
     </div>
-    <p id="support-journal" hidden><a rel="noopener noreferrer" target="_blank">Поддержать журнал через Revolut</a></p>
-    <div class="example">
-      <h3>Дарья и Янис</h3><time datetime="2026-09-19">19 сентября 2026</time>
-      <div class="actions"><button data-action="demo">Открыть деможурнал</button><a href="../?demo=1">Оригинальный фотоквест</a></div>
+    <div class="welcome-page welcome-example">
+      <h2>Darja &amp; Jānis</h2>
+      <p>Wedding Photo Album</p>
+      <a class="example-link" href="../?demo=1">Open example</a>
     </div>
+    <div class="welcome-tabs" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
   </article>
 </section>
 <section class="account" hidden aria-label="Вход в журнал">
