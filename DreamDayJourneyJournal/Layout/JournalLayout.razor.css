@@ -1,0 +1,12 @@
+.journal-razor-shell {
+    min-height: 100dvh;
+    padding: clamp(1.25rem, 5vw, 4rem);
+    background: #f6f1e8;
+    color: #38332d;
+    font: 1rem/1.55 system-ui, sans-serif;
+    --journal-serif: "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+@media print {
+    .journal-razor-shell { padding: 0; background: white; }
+}
