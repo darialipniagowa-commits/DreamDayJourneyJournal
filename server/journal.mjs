@@ -15,6 +15,20 @@ const storage=resolve(process.env.JOURNAL_DATA_DIR||'journal-data');
 if(storage===publicRoot||storage.startsWith(publicRoot+sep))throw new Error('Journal data must be outside the web root.');
 const storeFile=resolve(storage,'state.json');
 const staticTypes={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.wasm':'application/wasm','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.dll':'application/octet-stream'};
+const supportUrl=readSupportUrl(process.env.JOURNAL_REVOLUT_SUPPORT_URL);
+
+function readSupportUrl(value){
+  if(!value?.trim())return null;
+  try {
+    const url=new URL(value.trim());
+    const host=url.hostname;
+    const revolut=host==='revolut.me'||host==='revolut.com'||host.endsWith('.revolut.com');
+    if(revolut&&url.protocol==='https:'&&!url.username&&!url.password&&!url.port)return url.href;
+  } catch {}
+  console.warn('JOURNAL_REVOLUT_SUPPORT_URL must be a valid HTTPS Revolut link. Support is disabled.');
+  return null;
+}
+
 const minute=60_000;
 const maxBody=16*1024*1024;
 const hash=value=>createHash('sha256').update(value).digest('hex');
@@ -97,6 +111,7 @@ const tokenPattern=/^[A-Za-z0-9_-]{43}$/;
 async function api(req,res,url){
   const method=req.method;
   const path=url.pathname;
+  if(method==='GET'&&path==='/journal/support')return json(res,200,{url:supportUrl});
   if(method!=='GET'&&req.headers.origin!==origin)return json(res,403,{error:'Origin rejected'});
   if(method==='POST'&&path==='/journal/request'){
     const email=normalizeEmail((await body(req))?.email);

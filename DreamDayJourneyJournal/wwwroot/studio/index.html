@@ -131,6 +131,7 @@ body:is([data-mode=demo],[data-mode=personal]) .account{grid-column:1/-1;width:1
       <button class="primary" data-action="setup">Создать свой свадебный проект</button>
       <button data-action="resume" id="resume">Войти в журнал</button>
     </div>
+    <p id="support-journal" hidden><a rel="noopener noreferrer" target="_blank">Поддержать журнал через Revolut</a></p>
     <div class="example">
       <h3>Дарья и Янис</h3><time datetime="2026-09-19">19 сентября 2026</time>
       <div class="actions"><button data-action="demo">Открыть деможурнал</button><a href="../?demo=1">Оригинальный фотоквест</a></div>
@@ -830,6 +831,16 @@ document.addEventListener('change',async event=>{
   } catch {status.textContent='Не удалось открыть фото. Попробуйте JPEG, PNG или WebP.';}
 });
 document.querySelector('#print').addEventListener('click',()=>window.print());
+async function loadSupportLink(){
+  if(!isHosted||guest||guestToken)return;
+  try {
+    const {url}=await requestJournal('support');
+    if(!url)return;
+    const section=document.querySelector('#support-journal');
+    section.querySelector('a').href=url;
+    section.hidden=false;
+  } catch {}
+}
 async function initialize(){
   if(guestToken){
     try {
@@ -846,7 +857,7 @@ async function initialize(){
     }
   }
   draw();
-  await startSession();
+  await Promise.all([startSession(),loadSupportLink()]);
 }
 void initialize();
 </script>

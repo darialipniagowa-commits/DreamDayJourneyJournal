@@ -18,3 +18,8 @@ JOURNAL_WEB_ROOT=publish/wwwroot node server/journal.mjs
 ```
 
 The account can open one journal as the owner or as the invited partner. Email links are single-use. The journal saves changes automatically and reports a conflict when another user has saved a newer version. The demo and guest photo quest do not require accounts. The static GitHub Pages deployment can show the demo, while personal accounts require the running server.
+
+
+## Optional journal support
+
+Set `JOURNAL_REVOLUT_SUPPORT_URL` to your approved, reusable Revolut payment link and restart the server. The welcome page shows the optional support link when configured. Payment takes place at Revolut. Journal features remain free. Leave the variable unset to hide the link.
