@@ -195,3 +195,17 @@ body[data-mode="personal"] .lane .task {
   #welcome { display: none; }
   body[data-mode="personal"] { background: white; }
 }
+
+.welcome-login {
+  width: min(100%, 22rem);
+  margin-block-start: 1.15rem;
+  padding: .8rem 1rem 1rem;
+  border: 1px solid var(--journal-line);
+  border-radius: .55rem;
+  background: #fffdf8c9;
+  text-align: start;
+}
+.welcome-login label { margin: 0; color: var(--journal-ink); }
+.welcome-login input { margin-block: .35rem .65rem; }
+.welcome-login button { width: 100%; }
+.welcome-status { max-width: 35ch; margin: .65rem 0 0; color: var(--journal-muted); }
