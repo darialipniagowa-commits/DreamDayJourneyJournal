@@ -126,15 +126,22 @@ a {
     }
 
 .wedding-app:has(.demo-photo-board) {
+    display: grid;
     --wedding-hero-image: url("../images/darja-janis/wedding-background.webp");
 }
 
+.wedding-app:has(.demo-photo-board)::before,
+.wedding-app:has(.demo-photo-board) > .wedding-content {
+    grid-area: 1 / 1;
+}
+
 .wedding-app:has(.demo-photo-board)::before {
-    position: fixed;
-    inset: 0;
-    height: 100%;
-    background-position: center;
-    background-size: contain;
+    position: static;
+    align-self: start;
+    height: auto;
+    /* Reserve the artwork's natural height even when the gallery is shorter. */
+    aspect-ratio: 941 / 1672;
+    background-size: 100% auto;
 }
 
 .wedding-content {
