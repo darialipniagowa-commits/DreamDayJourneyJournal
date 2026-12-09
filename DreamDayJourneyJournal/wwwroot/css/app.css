@@ -129,6 +129,15 @@ a {
     --wedding-hero-image: url("../images/darja-janis/wedding-background.webp");
 }
 
+.wedding-app:has(.demo-photo-board)::before {
+    /* Match the artwork's aspect ratio so the fade ends at its bottom edge. */
+    height: auto;
+    max-height: 100%;
+    aspect-ratio: 941 / 1672;
+    background-size: 100% auto;
+    mask-image: linear-gradient(to bottom, #000 calc(100% - clamp(56px, 8vw, 160px)), transparent);
+}
+
 .wedding-content {
     position: relative;
     z-index: 1;
@@ -847,10 +856,6 @@ textarea {
     .wedding-app::before {
         height: 720px;
         background-size: auto 720px;
-    }
-
-    .wedding-app:has(.demo-photo-board)::before {
-        background-size: 100% auto;
     }
 
     .photo-quest-page {
