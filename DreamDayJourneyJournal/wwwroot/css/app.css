@@ -845,6 +845,10 @@ textarea {
         background-size: auto 720px;
     }
 
+    .wedding-app:has(.demo-photo-board)::before {
+        background-size: 100% auto;
+    }
+
     .photo-quest-page {
         padding-top: 18px;
         padding-bottom: 40px;
