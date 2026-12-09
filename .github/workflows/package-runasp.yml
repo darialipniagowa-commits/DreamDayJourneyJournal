@@ -1,0 +1,34 @@
+name: Build RunASP package
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Publish Blazor
+        run: dotnet publish DreamDayJourneyJournal/DreamDayJourneyJournal.csproj -c Release -o "${RUNNER_TEMP}/journal-publish"
+      - name: Assemble RunASP package
+        run: |
+          mkdir -p runasp/site
+          cp -a "${RUNNER_TEMP}/journal-publish/wwwroot/." runasp/site/
+          cp server/journal.mjs server/runasp/web.config runasp/
+          test -f runasp/site/index.html
+          test -d runasp/site/_framework
+          node --check runasp/journal.mjs
+      - name: Upload RunASP package
+        uses: actions/upload-artifact@v4
+        with:
+          name: dreamdayjourneyjournal-runasp
+          path: runasp/
+          if-no-files-found: error
