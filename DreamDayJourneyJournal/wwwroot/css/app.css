@@ -130,12 +130,11 @@ a {
 }
 
 .wedding-app:has(.demo-photo-board)::before {
-    /* Match the artwork's aspect ratio so the fade ends at its bottom edge. */
-    height: auto;
-    max-height: 100%;
-    aspect-ratio: 941 / 1672;
-    background-size: 100% auto;
-    mask-image: linear-gradient(to bottom, #000 calc(100% - clamp(56px, 8vw, 160px)), transparent);
+    position: fixed;
+    inset: 0;
+    height: 100%;
+    background-position: center;
+    background-size: contain;
 }
 
 .wedding-content {
