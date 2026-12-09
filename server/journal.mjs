@@ -70,11 +70,22 @@ function allowed(key,maximum,window){
   return ++entry.count<=maximum;
 }
 
-function sendMail(email,url,invite){
+async function sendMail(email,url,invite){
   if(development){console.log(`[local mail] ${email} ${url}`);return Promise.resolve();}
   const from=normalizeEmail(process.env.JOURNAL_MAIL_FROM);
   if(!validEmail(from))return Promise.reject(new Error('Set JOURNAL_MAIL_FROM to a configured sender.'));
   const subject=invite?'Invitation to Dream Day Journey Journal':'Sign in to Dream Day Journey Journal';
+  const apiKey=process.env.JOURNAL_RESEND_API_KEY?.trim();
+  if(apiKey){
+    const response=await fetch('https://api.resend.com/emails',{
+      method:'POST',
+      headers:{Authorization:`Bearer ${apiKey}`,'Content-Type':'application/json'},
+      body:JSON.stringify({from,to:[email],subject,text:url}),
+      signal:AbortSignal.timeout(15000)
+    });
+    if(!response.ok)throw new Error(`Email provider returned HTTP ${response.status}.`);
+    return;
+  }
   return new Promise((ok,fail)=>{
     const child=execFile(process.env.JOURNAL_SENDMAIL||'/usr/sbin/sendmail',['-i','-f',from,email],{timeout:15000},error=>error?fail(error):ok());
     child.stdin.on('error',()=>{});
