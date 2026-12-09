@@ -1,0 +1,30 @@
+<section class="wedding-gallery" aria-labelledby="wedding-gallery-title" lang="ru">
+    <h2 id="wedding-gallery-title">Детали нашей свадьбы</h2>
+
+    <div class="gallery-grid">
+        @foreach (var design in Designs)
+        {
+            var imageUrl = $"images/darja-janis/{design.FileName}.webp";
+            <figure>
+                <a href="@imageUrl" target="_blank" rel="noopener noreferrer"
+                   aria-label="@($"Открыть в полном размере: {design.Title}")">
+                    <img src="@imageUrl" alt="@design.Title" loading="lazy"
+                         width="@design.Width" height="@design.Height" />
+                </a>
+                <figcaption>@design.Title</figcaption>
+            </figure>
+        }
+    </div>
+</section>
+
+@code {
+    private static readonly (string FileName, string Title, int Width, int Height)[] Designs =
+    [
+        ("extra-menu", "Экстра меню", 1024, 1536),
+        ("long-table-seating", "Рассадка за длинным столом", 1024, 1536),
+        ("u-shaped-seating", "П-образная рассадка", 1402, 1122),
+        ("guest-place-cards", "Именные карточки гостей", 1536, 1024),
+        ("witness-invitation", "Приглашение для свидетеля", 1054, 1492),
+        ("photo-quest-board", "Оформление фотоквеста", 1024, 1536)
+    ];
+}

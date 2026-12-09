@@ -1,0 +1,52 @@
+.wedding-gallery {
+    max-width: 1080px;
+    margin: 0 auto clamp(2rem, 5vw, 4rem);
+    padding: clamp(1rem, 3vw, 2rem);
+    color: #384331;
+}
+
+.wedding-gallery h2 {
+    margin: 0 0 1.25rem;
+    text-align: center;
+    font-family: var(--font-heading, Georgia, serif);
+    font-weight: 400;
+}
+
+.gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+    gap: clamp(.85rem, 2vw, 1.35rem);
+}
+
+.gallery-grid figure {
+    min-width: 0;
+    margin: 0;
+    padding: .65rem;
+    background: #fffcf4;
+    border: 1px solid #d5c6a9;
+    box-shadow: 0 4px 12px #50412a15;
+}
+
+.gallery-grid a {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 5;
+    background: #f6f0e2;
+}
+
+.gallery-grid a:focus-visible {
+    outline: 2px solid #475b42;
+    outline-offset: 3px;
+}
+
+.gallery-grid img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.gallery-grid figcaption {
+    padding: .6rem .3rem .1rem;
+    text-align: center;
+}
