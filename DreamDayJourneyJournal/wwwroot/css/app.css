@@ -125,6 +125,10 @@ a {
         -webkit-mask-image: none;
     }
 
+.wedding-app:has(.demo-photo-board) {
+    --wedding-hero-image: url("../images/darja-janis/wedding-background.webp");
+}
+
 .wedding-content {
     position: relative;
     z-index: 1;
