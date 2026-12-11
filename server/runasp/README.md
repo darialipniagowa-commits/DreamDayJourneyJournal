@@ -6,6 +6,10 @@ Download the artifact from **Build RunASP package** and extract it inside the ho
 
 If a previous deployment has `wwwroot/journal-data`, stop the application and back up that folder. Move it to the hosting account's sibling `private/journal-data` directory before restarting. If that destination already has data, keep both copies and identify the current one before replacing anything.
 
+## Publish from Visual Studio
+
+Open the Blazor project's **Publish** page, select **RunASP-Folder**, and click **Publish**. The deployable package is in `DreamDayJourneyJournal/bin/Release/RunASP/`. Upload its contents to the hosting account's outer `wwwroot`. The output contains `web.config`, `journal.mjs`, and `site/` together. The separate `RunASP-build` folder is the intermediate Blazor output.
+
 To build the package manually from the repo root:
 
 ```powershell
