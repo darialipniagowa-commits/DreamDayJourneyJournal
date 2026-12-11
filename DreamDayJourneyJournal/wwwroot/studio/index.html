@@ -125,9 +125,10 @@ body:is([data-mode=demo],[data-mode=personal]) .account{grid-column:1/-1;width:1
       <h1 id="welcome-title"><span>Welcome to the</span> Dream Day Journey Journal</h1>
       <p class="welcome-tagline">Plan your wedding together, one page at a time.</p>
       <div class="welcome-actions">
-        <button class="primary" data-action="resume" id="resume">Open or create a journal</button>
+        <button class="primary" data-action="resume" id="resume">Create journal</button>
       </div>
       <div id="journal-access" hidden>
+      <p><a href="index.html">Back to welcome</a></p>
       <form id="create-journal" class="welcome-login">
         <label for="journal-name">Journal name</label>
         <input id="journal-name" name="name" maxlength="120" required>
@@ -267,6 +268,7 @@ const account=document.querySelector('.account');
 const accountStatus=document.querySelector('#account-status');
 const loginForm=document.querySelector('#login-form');
 const journalAccess=document.querySelector('#journal-access');
+const creationPage=new URLSearchParams(location.search).has('create');
 const createForm=document.querySelector('#create-journal');
 const recoveryPanel=document.querySelector('#journal-recovery');
 const recoveryLink=document.querySelector('#recovery-link');
@@ -317,7 +319,17 @@ async function startSession(){
     sessionReady=true;
     for(const button of welcomeButtons)button.disabled=false;
   }
-  if(new URLSearchParams(location.search).has('create'))openJournal('resume');
+  if(creationPage&&!accountEmail){
+    const title=document.querySelector('#welcome-title');
+    title.textContent='Create journal';
+    document.querySelector('.welcome-spread').classList.add('creation-page');
+    openJournal('resume');
+  }
+  if(creationPage&&accountEmail){
+    history.replaceState(null,'',location.pathname);
+    openJournal('resume');
+  }
+  if(accountEmail)document.querySelector('#resume').textContent='Open journal';
   if(accountEmail){
     account.hidden=false;
     updateAccountControls();
@@ -338,6 +350,10 @@ function openJournal(action){
     if(!sessionReady)return;
     if(!serverEnabled){reportWelcome('Sign-in requires the journal server. You can still open the example.');return;}
     if(!accountEmail){
+      if(!creationPage){
+        location.assign('?create=1');
+        return;
+      }
       reportWelcome('');
       if(!recoveryPanel.hidden)return;
       journalAccess.hidden=false;

@@ -7,7 +7,7 @@
       "workingDirectory": "$(MSBuildProjectDirectory)",
       "commandLineArgs": "../server/journal.mjs",
       "launchBrowser": true,
-      "launchUrl": "http://localhost:3000/studio/index.html?create=1",
+      "launchUrl": "http://localhost:3000/studio/index.html",
       "environmentVariables": {
         "PORT": "3000",
         "JOURNAL_ORIGIN": "http://localhost:3000",
