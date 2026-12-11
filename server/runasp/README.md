@@ -8,6 +8,8 @@ If a previous deployment has `wwwroot/journal-data`, stop the application and ba
 
 ## Publish from Visual Studio
 
+In the RunASP control panel, open this website’s **Git deploy** page and choose **Disable Git deploy** if a repository is connected. This disconnects the site from GitHub and leaves its hosted files in place. Use **RunASP-Folder** below for future releases. The **Build RunASP package** workflow produces a downloadable artifact and does not publish to the website.
+
 Open the Blazor project's **Publish** page, select **RunASP-Folder**, and click **Publish**. The deployable package is in `DreamDayJourneyJournal/bin/Release/RunASP/`. Upload its contents to the hosting account's outer `wwwroot`. The output contains `web.config`, `journal.mjs`, `node_modules/`, and `site/` together. The separate `RunASP-build` folder is the intermediate Blazor output.
 
 To build the package manually from the repo root:
