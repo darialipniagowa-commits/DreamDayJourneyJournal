@@ -68,6 +68,17 @@
   pointer-events: none;
 }
 
+.welcome-spread.creation-page {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 46rem;
+}
+.creation-page .welcome-intro { border-radius: inherit; }
+.creation-page::after,
+.creation-page .welcome-tagline,
+.creation-page .welcome-actions,
+.creation-page .welcome-example,
+.creation-page .welcome-tabs { display: none; }
+
 .welcome-spread h1,
 .welcome-spread h2 { color: var(--journal-ink); margin: 0; }
 .welcome-spread h1 span { display: block; }

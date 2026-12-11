@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dream Day Journey Journal</title>
 <style>
 :root{--ink:#30271e;--muted:#66594c;--wine:#633443;--line:#ddcfbd;--paper:#fffaf0;--gold:#ab8753}
@@ -118,16 +118,17 @@ body:is([data-mode=demo],[data-mode=personal]) .account{grid-column:1/-1;width:1
 </style>
 <link rel="stylesheet" href="journal-typography.css">
 <link rel="stylesheet" href="journal-theme.css">
-<header><button class="back" data-action="welcome">Свадебная студия</button><h1>Свадебный журнал</h1></header>
+<header><button class="back" data-action="welcome">Welcome</button><h1>Wedding journal</h1></header>
 <section id="welcome" aria-labelledby="welcome-title">
   <article class="welcome-spread" lang="en">
     <div class="welcome-page welcome-intro">
       <h1 id="welcome-title"><span>Welcome to the</span> Dream Day Journey Journal</h1>
       <p class="welcome-tagline">Plan your wedding together, one page at a time.</p>
       <div class="welcome-actions">
-        <button class="primary" data-action="resume" id="resume">Open or create a journal</button>
+        <button class="primary" data-action="resume" id="resume">Create journal</button>
       </div>
       <div id="journal-access" hidden>
+      <p><a href="index.html">Back to welcome</a></p>
       <form id="create-journal" class="welcome-login">
         <label for="journal-name">Journal name</label>
         <input id="journal-name" name="name" maxlength="120" required>
@@ -161,13 +162,13 @@ body:is([data-mode=demo],[data-mode=personal]) .account{grid-column:1/-1;width:1
     <div class="welcome-tabs" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
   </article>
 </section>
-<section class="account" hidden aria-label="Вход в журнал">
-  <div id="account-actions" hidden><span id="account-email"></span> <button type="button" data-action="logout">Выйти</button></div>
-  <form id="partner-form" hidden><label>Email второго партнёра<input name="email" type="email" required></label><button>Пригласить партнёра</button></form>
+<section class="account" hidden aria-label="Journal account">
+  <div id="account-actions" hidden><span id="account-email"></span> <button type="button" data-action="logout">Sign out</button></div>
+  <form id="partner-form" hidden><label>Partner email address<input name="email" type="email" required></label><button>Invite partner</button></form>
   <p id="account-status" role="status"></p>
 </section>
-<nav aria-label="Разделы журнала"></nav>
-<main><section class="editor" aria-label="Редактор"></section><section class="preview" aria-label="Предпросмотр"><div id="output"></div><div class="actions"><button type="button" class="primary" id="print">Печать / Сохранить в PDF</button></div><input id="share-link" aria-label="Ссылка на фотоквест" readonly hidden><figure id="quest-qr" hidden><canvas role="img" aria-label="QR-код для гостей"></canvas><figcaption>QR-код фотоквеста</figcaption><a id="download-qr" download="photo-quest-qr.png">Скачать PNG</a></figure><p class="status" role="status"></p></section></main>
+<nav aria-label="Journal sections"></nav>
+<main><section class="editor" aria-label="Editor"></section><section class="preview" aria-label="Preview"><div id="output"></div><div class="actions"><button type="button" class="primary" id="print">Print / Save as PDF</button></div><input id="share-link" aria-label="Photo quest link" readonly hidden><figure id="quest-qr" hidden><canvas role="img" aria-label="Guest QR code"></canvas><figcaption>Photo quest QR code</figcaption><a id="download-qr" download="photo-quest-qr.png">Download PNG</a></figure><p class="status" role="status"></p></section></main>
 <script src="qr.js"></script>
 <script>
 const key = 'wedding-studio-v1';
@@ -178,29 +179,29 @@ const presets = {
 };
 const styleWords = {
   mood: {
-    label:'Настроение',
+    label:'Mood',
     choices:{
-      vintage:{label:'Винтаж',style:{preset:'vintage',font:'Georgia',frame:'double'}},
-      romantic:{label:'Романтика',style:{preset:'floral',font:'Times New Roman',frame:'plain'}},
-      minimal:{label:'Минимализм',style:{preset:'minimal',font:'Arial',frame:'none'}}
+      vintage:{label:'Vintage',style:{preset:'vintage',font:'Georgia',frame:'double'}},
+      romantic:{label:'Romantic',style:{preset:'floral',font:'Times New Roman',frame:'plain'}},
+      minimal:{label:'Minimal',style:{preset:'minimal',font:'Arial',frame:'none'}}
     }
   },
   palette: {
-    label:'Палитра',
+    label:'Palette',
     choices:{
-      pink:{label:'Пудровый розовый',style:{paper:'#fff4f7',ink:'#743955',line:'#aa6d84'}},
-      sage:{label:'Шалфей',style:{paper:'#f4f6ef',ink:'#36513b',line:'#71846c'}},
-      gold:{label:'Шампань',style:{paper:'#fff8e9',ink:'#654827',line:'#a58045'}},
-      blue:{label:'Сумерки',style:{paper:'#f1f3fa',ink:'#394666',line:'#7888a7'}}
+      pink:{label:'Blush pink',style:{paper:'#fff4f7',ink:'#743955',line:'#aa6d84'}},
+      sage:{label:'Sage',style:{paper:'#f4f6ef',ink:'#36513b',line:'#71846c'}},
+      gold:{label:'Champagne',style:{paper:'#fff8e9',ink:'#654827',line:'#a58045'}},
+      blue:{label:'Twilight',style:{paper:'#f1f3fa',ink:'#394666',line:'#7888a7'}}
     }
   },
   details: {
-    label:'Детали',
+    label:'Details',
     choices:{
-      blossoms:{label:'Цветы',style:{motif:'blossoms'}},
-      botanical:{label:'Листья',style:{motif:'botanical'}},
-      stars:{label:'Звёзды',style:{motif:'stars'}},
-      none:{label:'Без декора',style:{motif:'none'}}
+      blossoms:{label:'Flowers',style:{motif:'blossoms'}},
+      botanical:{label:'Leaves',style:{motif:'botanical'}},
+      stars:{label:'Stars',style:{motif:'stars'}},
+      none:{label:'No decoration',style:{motif:'none'}}
     }
   }
 };
@@ -214,18 +215,51 @@ const defaults = {
   menu:{title:'Антименю Дарьи и Яниса', items:'Кража жениха или невесты | 100 €\nБлатняк или шансон | 200 €\nДетский бюджет | 500 €\nВытащить молодожёнов на танцпол без их согласия | 500 € и выпивка', footer:''}
 };
 const prompts = {
- 'Молодожёны':['Поймайте момент, когда молодожёны смеются','Снимите первый тост глазами пары','Попросите пару повторить любимую совместную позу'],
- 'Гости':['Сделайте селфи с гостем, с которым познакомились сегодня','Снимите самый дружный тост','Поймайте искреннюю улыбку за столом'],
- 'Детали':['Снимите любимую деталь декора крупным планом','Найдите красивое отражение колец или бокалов','Снимите что-то, что напомнит вам об этом вечере'],
- 'Танцы':['Поймайте синхронное движение на танцполе','Снимите танец двух поколений','Поймайте в кадр любимое танцевальное движение'],
- 'Истории':['Снимите маленький момент, который мог остаться незамеченным','Повторите старую семейную фотографию','Изобразите в одном кадре историю знакомства'],
- 'Юмор':['Сделайте нарочито серьёзное групповое фото','Разыграйте сцену из романтической комедии','Устройте конкурс самых смешных поз'],
- 'Атмосфера':['Снимите праздничные огни или отражения','Найдите кадр, который передаёт настроение вечера','Сделайте фото с неожиданного ракурса'],
- 'Семья':['Соберите в кадре два поколения','Поймайте семейное объятие','Сделайте портрет тех, кто редко бывает вместе']
+  "Молодожёны": [
+    "Capture the newlyweds laughing",
+    "Photograph the first toast from the couple’s point of view",
+    "Ask the couple to recreate their favorite pose together"
+  ],
+  "Гости": [
+    "Take a selfie with someone you met today",
+    "Photograph a group raising their glasses together",
+    "Capture a guest’s candid smile"
+  ],
+  "Детали": [
+    "Take a close-up of your favorite decoration",
+    "Find a reflection of the rings or glasses",
+    "Photograph something that will remind you of this evening"
+  ],
+  "Танцы": [
+    "Capture a synchronized move on the dance floor",
+    "Photograph two generations dancing together",
+    "Catch your favorite dance move in a photo"
+  ],
+  "Истории": [
+    "Capture a small moment that might go unnoticed",
+    "Recreate an old family photo",
+    "Tell the story of how the couple met in one photo"
+  ],
+  "Юмор": [
+    "Take an overly serious group photo",
+    "Recreate a scene from a romantic comedy",
+    "Hold a contest for the funniest pose"
+  ],
+  "Атмосфера": [
+    "Capture the lights or reflections at the reception",
+    "Take a photo that shows the mood of the evening",
+    "Find an unexpected camera angle"
+  ],
+  "Семья": [
+    "Get two generations in one photo",
+    "Capture a family hug",
+    "Take a portrait of relatives who rarely see each other"
+  ]
 };
-const labels={tasks:'Журнал',expenses:'Бюджет',guests:'Гости',seating:'Ресторан',quest:'Развлечения',style:'Оформление'};
-const sectionTitles={...labels,invitation:'Пригласительные',menu:'Антименю',prep:'Список для ресторана'};
-const replies={waiting:'Ждём ответ',yes:'Придёт',no:'Не придёт',absent:'Не пришёл'};
+const themeLabels = {"Молодожёны": "Newlyweds", "Гости": "Guests", "Детали": "Details", "Танцы": "Dancing", "Истории": "Stories", "Юмор": "Humor", "Атмосфера": "Atmosphere", "Семья": "Family"};
+const labels={tasks:'Journal',expenses:'Budget',guests:'Guests',seating:'Venue',quest:'Activities',style:'Design'};
+const sectionTitles={...labels,invitation:'Invitations',menu:'Anti-menu',prep:'Venue checklist'};
+const replies={waiting:'Awaiting reply',yes:'Attending',no:'Declined',absent:'Did not attend'};
 const guestDefaults={name:'',invited:false,reply:'waiting'};
 defaults.guests={rows:['Гость 1','Гость 2','Гость 3','Гость 4','Гость 5','Гость 6'].map(name=>({...guestDefaults,name,invited:true,reply:'yes'}))};
 defaults.prep={rows:[
@@ -244,9 +278,10 @@ defaults.tasks.rows=[
 ];
 defaults.expenses.rows=[{title:'Окрашивание волос',plan:'45',paid:'',due:'',note:''}];
 const blankJournal=structuredClone(defaults);
-Object.assign(blankJournal.invitation,{names:'',date:'',ceremony:'',dinner:''});
-Object.assign(blankJournal.menu,{title:'Свадебное антименю',items:''});
-Object.assign(blankJournal.seating,{head:'',left:'',right:'',end:''});
+Object.assign(blankJournal.invitation,{names:'',date:'',greeting:'Dear guests!',message:'Please join us for our wedding!',ceremony:'',dinner:''});
+blankJournal.quest.title='Wedding photo quest';
+Object.assign(blankJournal.menu,{title:'Wedding anti-menu',items:''});
+Object.assign(blankJournal.seating,{title:'Seating plan',head:'',left:'',right:'',end:''});
 blankJournal.guests.rows=[];
 blankJournal.tasks.rows=[];
 blankJournal.expenses.rows=[];
@@ -267,6 +302,7 @@ const account=document.querySelector('.account');
 const accountStatus=document.querySelector('#account-status');
 const loginForm=document.querySelector('#login-form');
 const journalAccess=document.querySelector('#journal-access');
+const creationPage=new URLSearchParams(location.search).has('create');
 const createForm=document.querySelector('#create-journal');
 const recoveryPanel=document.querySelector('#journal-recovery');
 const recoveryLink=document.querySelector('#recovery-link');
@@ -284,7 +320,7 @@ let pendingSave=null, saveTimer=null, saving=null;
 async function requestJournal(path,method='GET',data){
   const response=await fetch('/journal/'+path,{method,headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined});
   const result=await response.json();
-  if(!response.ok)throw Object.assign(new Error(result.error||'Ошибка сервера.'),{status:response.status});
+  if(!response.ok)throw Object.assign(new Error(result.error||'Server error.'),{status:response.status});
   return result;
 }
 
@@ -317,7 +353,17 @@ async function startSession(){
     sessionReady=true;
     for(const button of welcomeButtons)button.disabled=false;
   }
-  if(new URLSearchParams(location.search).has('create'))openJournal('resume');
+  if(creationPage&&!accountEmail){
+    const title=document.querySelector('#welcome-title');
+    title.textContent='Create journal';
+    document.querySelector('.welcome-spread').classList.add('creation-page');
+    openJournal('resume');
+  }
+  if(creationPage&&accountEmail){
+    history.replaceState(null,'',location.pathname);
+    openJournal('resume');
+  }
+  if(accountEmail)document.querySelector('#resume').textContent='Open journal';
   if(accountEmail){
     account.hidden=false;
     updateAccountControls();
@@ -338,6 +384,10 @@ function openJournal(action){
     if(!sessionReady)return;
     if(!serverEnabled){reportWelcome('Sign-in requires the journal server. You can still open the example.');return;}
     if(!accountEmail){
+      if(!creationPage){
+        location.assign('?create=1');
+        return;
+      }
       reportWelcome('');
       if(!recoveryPanel.hidden)return;
       journalAccess.hidden=false;
@@ -351,7 +401,7 @@ function openJournal(action){
     reportWelcome('Open the journal on its server to sign in by email.');
     return;
   }
-  if(action==='setup'&&personalData&&!confirm('Заменить текущий личный журнал после заполнения нового?'))return;
+  if(action==='setup'&&personalData&&!confirm('Replace your current journal after setting up a new one?'))return;
   if(action==='demo'||(action==='resume'&&!personalData))data=demoData;
   if(action==='resume'&&personalData)data=personalData;
   if(action==='setup')data=structuredClone(blankJournal);
@@ -367,8 +417,8 @@ async function flushSave(){
   const snapshot=pendingSave;
   pendingSave=null;
   saving=requestJournal('project','PUT',{data:snapshot,revision})
-    .then(result=>{revision=result.revision;accountStatus.textContent='Сохранено.';return true;})
-    .catch(error=>{pendingSave??=snapshot;accountStatus.textContent=error.message+' Изменения пока не сохранены.';return false;});
+    .then(result=>{revision=result.revision;accountStatus.textContent='Saved.';return true;})
+    .catch(error=>{pendingSave??=snapshot;accountStatus.textContent=error.message+' Your changes have not been saved yet.';return false;});
   const success=await saving;
   saving=null;
   if(success&&pendingSave)return flushSave();
@@ -415,7 +465,7 @@ loginForm.addEventListener('submit',event=>{
 });
 partnerForm.addEventListener('submit',event=>{
   event.preventDefault();
-  void submitEmail(partnerForm,'invite','Приглашение отправлено. Ссылка действует сутки.');
+  void submitEmail(partnerForm,'invite','Invitation sent. The link expires in 24 hours.');
 });
 
 async function logout(){
@@ -457,14 +507,14 @@ function openGuestQuest(quest,lookupKey){
   mode='guest';
   tab='quest';
   document.body.classList.add('guest');
-  document.querySelector('h1').textContent='Свадебный фотоквест';
+  document.querySelector('h1').textContent='Wedding photo quest';
 }
 if(guest)openGuestQuest(guest,location.hash);
 const nav=document.querySelector('nav'), editor=document.querySelector('.editor'), output=document.querySelector('#output'), status=document.querySelector('.status');
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const presentGuests=()=>data.guests.rows.filter(row=>row.reply==='yes'&&row.name.trim()).map(row=>row.name.trim());
 const guestInputs=()=>data.guests.rows.map((row,index)=>row.name.trim()?`<label class="check"><input type="checkbox" data-invite="${index}" ${invitedSelection.has(index)?'checked':''}> ${esc(row.name)}</label>`:'').join('');
-const invitationNames=()=>[...invitedSelection].sort((a,b)=>a-b).map(index=>data.guests.rows[index]?.name.trim()).filter(Boolean).join(' и ');
+const invitationNames=()=>[...invitedSelection].sort((a,b)=>a-b).map(index=>data.guests.rows[index]?.name.trim()).filter(Boolean).join(' and ');
 const options=(value,values)=>Object.entries(values).map(([id,label])=>
   `<option value="${id}" ${value===id?'selected':''}>${label}</option>`).join('');
 const lines=value=>value.split('\n').map(line=>line.trim()).filter(Boolean);
@@ -474,55 +524,55 @@ function save(){
   if(mode==='setup')return true;
   if(mode==='personal'&&isHosted){
     pendingSave=structuredClone(data);
-    accountStatus.textContent='Сохраняем…';
+    accountStatus.textContent='Saving…';
     clearTimeout(saveTimer);
     saveTimer=setTimeout(()=>void flushSave(),450);
     return false;
   }
   try {localStorage.setItem(guestKey||(mode==='personal'?key+'-personal':key),JSON.stringify(guest?data.quest.photos:data)); status.textContent=''; return true;}
-  catch {status.textContent='Не удалось сохранить изменения в браузере. Текущую версию можно распечатать.';return false;}
+  catch {status.textContent='Could not save your changes in this browser. You can still print this version.';return false;}
 }
-const stages={new:'Новое',active:'В процессе',done:'Сделано'};
+const stages={new:'New',active:'In progress',done:'Done'};
 const rowFields={
-  tasks:[['title','Что сделать','text'],['due','Срок','date'],['status','Статус','select'],['cost','Цена услуги, €','decimal'],['note','Заметка','text']],
-  guests:[['name','Имя','text'],['invited','Приглашён','checkbox'],['reply','Статус','select']],
-  prep:[['title','Что подготовить','text'],['done','Готово','checkbox']],
-  expenses:[['title','Расход','text'],['due','Срок оплаты','date'],['plan','План, €','decimal'],['paid','Оплачено, €','decimal'],['note','Заметка','text']]
+  tasks:[['title','Task','text'],['due','Due date','date'],['status','Status','select'],['cost','Cost, €','decimal'],['note','Note','text']],
+  guests:[['name','Name','text'],['invited','Invited','checkbox'],['reply','Status','select']],
+  prep:[['title','Item','text'],['done','Done','checkbox']],
+  expenses:[['title','Expense','text'],['due','Payment due','date'],['plan','Planned, €','decimal'],['paid','Paid, €','decimal'],['note','Note','text']]
 };
 const columnOptions=field=>field==='reply'?replies:stages;
 function planningEditor(){
   const columns=rowFields[tab];
   const rows=data[tab].rows.map((row,index)=>`<tr class="${row.reply==='no'||row.reply==='absent'?'crossed':''}">${columns.map(([field,label,type])=>{
-    const attrs=`aria-label="${label}, строка ${index+1}" data-row="${index}" data-column="${field}"`;
+    const attrs=`aria-label="${label}, row ${index+1}" data-row="${index}" data-column="${field}"`;
     if(type==='select')return `<td><select ${attrs}>${options(row[field],columnOptions(field))}</select></td>`;
     if(type==='checkbox')return `<td><input ${attrs} type="checkbox" ${row[field]?'checked':''}></td>`;
     return `<td><input ${attrs} type="${type==='decimal'?'text':type}" ${type==='decimal'?'inputmode="decimal"':''} value="${esc(row[field])}"></td>`;
-  }).join('')}<td><button type="button" aria-label="Удалить строку ${index+1}" data-action="delete-row:${index}">×</button></td></tr>`).join('');
-  return `<div class="table-scroll"><table><thead><tr>${columns.map(([,label])=>`<th scope="col">${label}</th>`).join('')}<th scope="col">Удалить</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <div class="actions">${button('add-row',({tasks:'Добавить дело',expenses:'Добавить расход',guests:'Добавить гостя',prep:'Добавить пункт'})[tab])}${tab==='guests'?button('invitation','Пригласительные')+button('guest-cards','Именные карточки'):''}${tab==='tasks'?button('task-board','Карточки',taskView==='board')+button('task-table','Таблица',taskView==='table'):''}</div>`;
+  }).join('')}<td><button type="button" aria-label="Delete row ${index+1}" data-action="delete-row:${index}">×</button></td></tr>`).join('');
+  return `<div class="table-scroll"><table><thead><tr>${columns.map(([,label])=>`<th scope="col">${label}</th>`).join('')}<th scope="col">Delete</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="actions">${button('add-row',({tasks:'Add task',expenses:'Add expense',guests:'Add guest',prep:'Add item'})[tab])}${tab==='guests'?button('invitation','Invitations')+button('guest-cards','Place cards'):''}${tab==='tasks'?button('task-board','Board',taskView==='board')+button('task-table','Table',taskView==='table'):''}</div>`;
 }
 const showDate=value=>value?value.split('-').reverse().join('.'):'—';
 const toCents=value=>{
   const parts=/^(\d{1,9})(?:[,.](\d{0,2}))?$/.exec(String(value??'').trim());
   return parts?Number(parts[1])*100+Number((parts[2]||'').padEnd(2,'0')):0;
 };
-const money=cents=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'EUR'}).format(cents/100);
+const money=cents=>new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(cents/100);
 function planningPreview(kind){
   const rows=data[kind].rows.filter(row=>rowFields[kind].some(([field])=>field!=='status'&&row[field]));
   if(kind==='tasks'&&taskView==='board'){
-    return `<h2>Список дел</h2><div class="board">${Object.entries(stages).map(([id,label])=>
+    return `<h2>Task list</h2><div class="board">${Object.entries(stages).map(([id,label])=>
       `<section class="lane"><h3>${label}</h3>${rows.filter(row=>row.status===id).map(row=>
-        `<article class="task"><p><strong>${esc(row.title||'Без названия')}</strong></p><p>${esc(showDate(row.due))}${row.cost?` · ${money(toCents(row.cost))}`:''}</p>${row.note?`<p>${esc(row.note)}</p>`:''}</article>`).join('')}</section>`).join('')}</div>`;
+        `<article class="task"><p><strong>${esc(row.title||'Untitled')}</strong></p><p>${esc(showDate(row.due))}${row.cost?` · ${money(toCents(row.cost))}`:''}</p>${row.note?`<p>${esc(row.note)}</p>`:''}</article>`).join('')}</section>`).join('')}</div>`;
   }
   const fields=rowFields[kind];
   const table=`<table><thead><tr>${fields.map(([,label])=>`<th scope="col">${label}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map(row=>`<tr class="${row.reply==='no'||row.reply==='absent'?'crossed':''}">${fields.map(([field,,type])=>`<td>${esc(type==='date'?showDate(row[field]):type==='select'?columnOptions(field)[row[field]]:type==='checkbox'?(row[field]?'Да':'—'):row[field])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-  if(kind==='guests')return `<h2>Список гостей</h2><p>Приглашены: ${rows.filter(row=>row.invited&&row.name.trim()).length} · Придут: ${presentGuests().length}</p>`+table;
-  if(kind==='prep')return '<h2>Список для ресторана</h2>'+table;
-  if(kind==='tasks')return '<h2>Список дел</h2>'+table;
+    <tbody>${rows.map(row=>`<tr class="${row.reply==='no'||row.reply==='absent'?'crossed':''}">${fields.map(([field,,type])=>`<td>${esc(type==='date'?showDate(row[field]):type==='select'?columnOptions(field)[row[field]]:type==='checkbox'?(row[field]?'Yes':'—'):row[field])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  if(kind==='guests')return `<h2>Guest list</h2><p>Invited: ${rows.filter(row=>row.invited&&row.name.trim()).length} · Attending: ${presentGuests().length}</p>`+table;
+  if(kind==='prep')return '<h2>Venue checklist</h2>'+table;
+  if(kind==='tasks')return '<h2>Task list</h2>'+table;
   const total=field=>rows.reduce((sum,row)=>sum+toCents(row[field]),0);
   const plan=total('plan'),paid=total('paid');
-  return `<h2>Расходы</h2><dl class="totals"><div><dt>План</dt><dd>${money(plan)}</dd></div><div><dt>Оплачено</dt><dd>${money(paid)}</dd></div><div><dt>Остаток по плану</dt><dd>${money(plan-paid)}</dd></div></dl>${table}`;
+  return `<h2>Expenses</h2><dl class="totals"><div><dt>Planned</dt><dd>${money(plan)}</dd></div><div><dt>Paid</dt><dd>${money(paid)}</dd></div><div><dt>Remaining budget</dt><dd>${money(plan-paid)}</dd></div></dl>${table}`;
 }
 function wordCloud(setup=false){
   const selected=data.style.words;
@@ -531,9 +581,9 @@ function wordCloud(setup=false){
       ${Object.entries(choices).map(([word,choice])=>
         button(`style-word:${group}:${word}`,choice.label,selected[group]===word)).join('')}
     </div></fieldset>`).join('');
-  return `<h3>Облако слов</h3><p class="hint">Выбери до одного слова в каждой группе.</p>${groups}
-    <button class="primary" type="button" data-action="generate-style" ${Object.keys(selected).length?'':'disabled'}>Собрать стиль</button>
-    ${setup?'':'<h3>Ручная настройка</h3>'}`;
+  return `<h3>Word cloud</h3><p class="hint">Choose up to one word from each group.</p>${groups}
+    <button class="primary" type="button" data-action="generate-style" ${Object.keys(selected).length?'':'disabled'}>Apply style</button>
+    ${setup?'':'<h3>Customize style</h3>'}`;
 }
 
 function generateStyle(){
@@ -543,7 +593,7 @@ function generateStyle(){
   const details=styleWords.details.choices[words.details]?.style;
   if(mood) Object.assign(data.style,presets[mood.preset],mood);
   Object.assign(data.style,palette,details);
-  if(save()) status.textContent='Стиль применён ко всему комплекту.';
+  if(save()) status.textContent='Style applied to the whole journal.';
   if(mode==='setup') drawPreview();
   else draw();
 }
@@ -553,45 +603,45 @@ function drawEditor(){
   nav.innerHTML=`<strong>${esc(data.invitation.names)}</strong><small>${esc(showDate(data.invitation.date))}</small>`+
     Object.entries(labels).map(([id,label])=>button(id,label,activeSection===id)).join('');
   if(mode==='setup'){
-    editor.innerHTML=`<h2>Новый свадебный журнал</h2><form id="setup-form">
-      <label>Имя первого партнёра<input name="first" autocomplete="off" required maxlength="70"></label>
-      <label>Имя второго партнёра<input name="second" autocomplete="off" required maxlength="70"></label>
-      <label>Дата свадьбы<input name="date" type="date" required></label>
-      ${wordCloud(true)}<button class="primary" type="submit">Открыть журнал</button>
+    editor.innerHTML=`<h2>New wedding journal</h2><form id="setup-form">
+      <label>First partner name<input name="first" autocomplete="off" required maxlength="70"></label>
+      <label>Second partner name<input name="second" autocomplete="off" required maxlength="70"></label>
+      <label>Wedding date<input name="date" type="date" required></label>
+      ${wordCloud(true)}<button class="primary" type="submit">Open journal</button>
     </form>`;
     return;
   }
   const forms={
-    tasks:planningEditor,expenses:planningEditor,guests:planningEditor,prep:()=>button('seating','К ресторану')+planningEditor(),
-    'guest-cards':()=>button('guests','К списку гостей')+'<p>Карточки создаются для гостей со статусом «Придёт».</p>',
-    style:()=>wordCloud()+`<label>Шаблон<select data-field="preset">${options(data.style.preset,{vintage:'Винтаж',minimal:'Минимализм',floral:'Цветочный'})}</select></label>
-      <div class="field-colors">${field('paper','Бумага','color')}${field('ink','Заголовки','color')}${field('line','Рамка','color')}</div>
-      <label>Шрифт<select data-field="font">${options(data.style.font,{Georgia:'Georgia',Arial:'Arial','Times New Roman':'Times New Roman'})}</select></label>
-      <label>Рамка<select data-field="frame">${options(data.style.frame,{double:'Двойная',plain:'Тонкая',none:'Без рамки'})}</select></label>
-      <label>Фото пары для приглашений<input type="file" accept="image/*" data-cover></label>
-      ${data.style.photo?button('remove-cover','Убрать фото'):''}`,
-    invitation:()=>button('guests','К списку гостей')+field('names','Имена пары')+field('date','Дата','date')+
-      `<fieldset class="invite-options"><legend>Кого указать в одном приглашении?</legend>${guestInputs()||'<p>Добавьте гостей в список.</p>'}</fieldset>`+
-      field('greeting','Общее обращение')+field('message','Текст приглашения','area')+field('ceremony','Регистрация','area')+field('dinner','Ужин','area'),
-    quest:()=>field('title','Заголовок')+`<p class="hint">Выберите от 3 до 6 тем. Новая подборка заменит задания и фотографии.</p><div class="actions">${Object.keys(prompts).map(theme=>button('theme:'+theme,theme,data.quest.selected.includes(theme))).join('')}</div><div class="actions">${button('surprise','Удивите меня')}<button class="primary" type="button" data-action="generate" ${data.quest.selected.length<3?'disabled':''}>Создать задания</button></div>${data.quest.tasks.length?`<div class="actions">${button('share',isHosted?'Показать QR-код и ссылку':'Скопировать ссылку')}</div>${isHosted?'':'<p class="hint">QR-код для гостей появится после публикации журнала на сайте.</p>'}`:''}`,
-    seating:()=>`<div class="actions">${button('menu','Антименю')}${button('prep','Список для ресторана')}</div>
-      <label>Фото зала с телефона<input type="file" accept="image/*" data-venue></label>
+    tasks:planningEditor,expenses:planningEditor,guests:planningEditor,prep:()=>button('seating','Back to venue')+planningEditor(),
+    'guest-cards':()=>button('guests','Back to guest list')+'<p>Place cards are created for guests marked as attending.</p>',
+    style:()=>wordCloud()+`<label>Template<select data-field="preset">${options(data.style.preset,{vintage:'Vintage',minimal:'Minimal',floral:'Floral'})}</select></label>
+      <div class="field-colors">${field('paper','Paper','color')}${field('ink','Headings','color')}${field('line','Border','color')}</div>
+      <label>Font<select data-field="font">${options(data.style.font,{Georgia:'Georgia',Arial:'Arial','Times New Roman':'Times New Roman'})}</select></label>
+      <label>Border<select data-field="frame">${options(data.style.frame,{double:'Double',plain:'Thin',none:'No border'})}</select></label>
+      <label>Couple photo for invitations<input type="file" accept="image/*" data-cover></label>
+      ${data.style.photo?button('remove-cover','Remove photo'):''}`,
+    invitation:()=>button('guests','Back to guest list')+field('names','Couple names')+field('date','Date','date')+
+      `<fieldset class="invite-options"><legend>Who should be on this invitation?</legend>${guestInputs()||'<p>Add guests to the guest list.</p>'}</fieldset>`+
+      field('greeting','Greeting')+field('message','Invitation message','area')+field('ceremony','Ceremony','area')+field('dinner','Dinner','area'),
+    quest:()=>field('title','Title')+`<p class="hint">Choose 3 to 6 themes. A new set replaces the current tasks and photos.</p><div class="actions">${Object.keys(prompts).map(theme=>button('theme:'+theme,themeLabels[theme],data.quest.selected.includes(theme))).join('')}</div><div class="actions">${button('surprise','Surprise me')}<button class="primary" type="button" data-action="generate" ${data.quest.selected.length<3?'disabled':''}>Generate tasks</button></div>${data.quest.tasks.length?`<div class="actions">${button('share',isHosted?'Show QR code and link':'Copy link')}</div>${isHosted?'':'<p class="hint">The guest QR code is available when the journal is hosted online.</p>'}`:''}`,
+    seating:()=>`<div class="actions">${button('menu','Anti-menu')}${button('prep','Venue checklist')}</div>
+      <label>Upload a venue photo<input type="file" accept="image/*" data-venue></label>
       ${venueEditor(data.seating)}
-      <label>Форма столов<select data-field="shape">${options(data.seating.shape,tableShapes)}</select></label>`+
-      (data.seating.shape==='round'?field('capacity','Мест за круглым столом (от 2 до 20)','number'):'')+
-      `<p class="hint">Проверь, что схема помещается в зал. Генератор распределяет гостей со статусом «Придёт» по выбранной форме.</p>
-      <div class="actions"><button class="primary" type="button" data-action="seat-list">Сгенерировать раскладку</button>${button('seat-alphabet','Вариант по алфавиту')}</div>`+
-      field('title','Заголовок')+
-      (data.seating.shape==='round'?field('rounds','Круглые столы — одна строка на стол, имена через «|»','area'):
-        field('head','Поперечный ряд','area')+field('left','Левый или верхний ряд','area')+
-        field('right','Правый или нижний ряд','area')+field('end','Торец','area')),
-    menu:()=>`<div class="actions">${button('seating','К ресторану')}${button('generate-menu','Сгенерировать антименю')}</div>`+field('title','Заголовок')+'<p class="hint">Одна строка на пункт. Отделяйте цену знаком |.</p>'+field('items','Пункты антименю','area')+field('footer','Подпись','area')
+      <label>Table layout<select data-field="shape">${options(data.seating.shape,tableShapes)}</select></label>`+
+      (data.seating.shape==='round'?field('capacity','Seats per round table (2 to 20)','number'):'')+
+      `<p class="hint">Check that the layout fits the room. The generator seats guests marked as attending.</p>
+      <div class="actions"><button class="primary" type="button" data-action="seat-list">Generate seating plan</button>${button('seat-alphabet','Seat alphabetically')}</div>`+
+      field('title','Title')+
+      (data.seating.shape==='round'?field('rounds','Round tables, one line per table. Separate names with a vertical bar.','area'):
+        field('head','Head row','area')+field('left','Left or top row','area')+
+        field('right','Right or bottom row','area')+field('end','End seats','area')),
+    menu:()=>`<div class="actions">${button('seating','Back to venue')}${button('generate-menu','Generate anti-menu')}</div>`+field('title','Title')+'<p class="hint">Use one line per item. Separate the price with a vertical bar.</p>'+field('items','Anti-menu items','area')+field('footer','Footer','area')
   };
-  editor.innerHTML=`<h2>${sectionTitles[tab]||'Именные карточки'}</h2>${forms[tab]()}`;
+  editor.innerHTML=`<h2>${sectionTitles[tab]||'Place cards'}</h2>${forms[tab]()}`;
 }
 let venueMarking=false, firstCorner=null;
 const defaultVenueArea={x:15,y:25,width:70,height:60};
-const venueFields={x:'Слева, %',y:'Сверху, %',width:'Ширина, %',height:'Высота, %'};
+const venueFields={x:'Left, %',y:'Top, %',width:'Width, %',height:'Height, %'};
 const percent=(value,min,max)=>Math.max(min,Math.min(max,Number(value)||0));
 function venueArea(saved){
   const area={...defaultVenueArea,...saved};
@@ -601,9 +651,9 @@ function venueArea(saved){
 function venueEditor(seating){
   if(!seating.photo)return '';
   const area=venueArea(seating.area);
-  return `<div class="actions">${button('mark-venue',venueMarking?'Отменить разметку':'Отметить зону на фото',venueMarking)}
-    ${button('remove-venue','Убрать фото зала')}</div>
-    <p class="hint">${venueMarking?(firstCorner?'Укажите противоположный угол.':'Укажите первый угол зоны.'):'Отметьте два угла на фото или задайте зону в процентах.'}</p>
+  return `<div class="actions">${button('mark-venue',venueMarking?'Cancel marking':'Mark the area on the photo',venueMarking)}
+    ${button('remove-venue','Remove venue photo')}</div>
+    <p class="hint">${venueMarking?(firstCorner?'Select the opposite corner.':'Select the first corner.'):'Mark two corners on the photo or enter the area as percentages.'}</p>
     <div class="venue-area-inputs">${Object.entries(venueFields).map(([field,label])=>
       `<label>${label}<input type="number" min="0" max="100" step="1" data-venue-bound="${field}" value="${area[field]}"></label>`).join('')}</div>`;
 }
@@ -618,17 +668,17 @@ function venuePreview(seating){
     ? Array.from({length:count},(_,index)=>`<span>${index+1}</span>`).join('')
     : Array.from({length:hasSeats?bars[seating.shape]:0},()=>'<span></span>').join('');
   return `<div class="venue-map ${venueMarking?'marking':''}" data-venue-map>
-    <img class="venue-photo" src="${esc(seating.photo)}" alt="Фото зала с зоной рассадки">
+    <img class="venue-photo" src="${esc(seating.photo)}" alt="Venue photo with seating area">
     <div class="venue-zone" style="${position}">
       <div class="venue-tables ${esc(seating.shape)}" style="--columns:${Math.max(1,Math.ceil(Math.sqrt(count)))}">${tables}</div>
     </div>
     ${firstCorner?`<span class="venue-marker" style="left:${firstCorner.x}%;top:${firstCorner.y}%"></span>`:''}</div>`;
 }
-const tableShapes={round:'Круглые столы',u:'П-образная',t:'Т-образная',long:'Прямоугольный стол',l:'Г-образная'};
+const tableShapes={round:'Round tables',u:'U-shaped',t:'T-shaped',long:'Long table',l:'L-shaped'};
 function generateSeating(alphabetical){
   const guests=presentGuests();
-  if(!guests.length){status.textContent='Укажи, кто придёт, в списке гостей.';return;}
-  if(alphabetical) guests.sort((a,b)=>a.localeCompare(b,'ru'));
+  if(!guests.length){status.textContent='Mark attending guests in the guest list first.';return;}
+  if(alphabetical) guests.sort((a,b)=>a.localeCompare(b,'en'));
   const seating=data.seating;
   const capacity=Math.max(2,Math.min(20,Math.trunc(Number(seating.capacity)||6)));
   seating.capacity=capacity;
@@ -654,14 +704,14 @@ function seating(s){
 
   const title=`<h2>${esc(s.title)}</h2>${venuePreview(s)}`;
   if(s.shape==='round')return title+`<div class="round-tables">${lines(s.rounds).map((table,index)=>
-    `<section class="round-table"><h3>Стол ${index+1}</h3>${cross(table.split('|').map(name=>name.trim()),'cross')}</section>`).join('')}</div>`;
+    `<section class="round-table"><h3>Table ${index+1}</h3>${cross(table.split('|').map(name=>name.trim()),'cross')}</section>`).join('')}</div>`;
   if(s.shape==='u')return title+cross(head,'head')+'<div class="tabletop"></div>'+
     `<div class="u-table"><div>${cross(left,'side')}</div><div>${cross(right,'side')}</div></div>`+cross(end,'end');
-  if(s.shape==='long')return title+cross(head,'head')+cross(left,'cross')+'<div class="tabletop">Стол</div>'+cross(right,'cross')+cross(end,'end');
+  if(s.shape==='long')return title+cross(head,'head')+cross(left,'cross')+'<div class="tabletop">Table</div>'+cross(right,'cross')+cross(end,'end');
   const rows=Math.max(left.length,right.length,1);
-  const stem=`<div class="stem" style="--rows:${rows}"><div class="tabletop" aria-label="Стол"></div>${Array.from({length:rows},(_,i)=>seat(left[i],`grid-column:1;grid-row:${i+1}`)+seat(right[i],`grid-column:3;grid-row:${i+1}`)).join('')}</div>`;
+  const stem=`<div class="stem" style="--rows:${rows}"><div class="tabletop" aria-label="Table"></div>${Array.from({length:rows},(_,i)=>seat(left[i],`grid-column:1;grid-row:${i+1}`)+seat(right[i],`grid-column:3;grid-row:${i+1}`)).join('')}</div>`;
   const offset=s.shape==='l'?' style="margin-right:50%"':'';
-  return title+cross(head,'head')+'<div class="tabletop" aria-label="Поперечная часть стола"></div>'+ `<div${offset}>${stem}${cross(end,'end')}</div>`;
+  return title+cross(head,'head')+'<div class="tabletop" aria-label="Head table"></div>'+ `<div${offset}>${stem}${cross(end,'end')}</div>`;
 }
 function drawPreview(){
   const {invitation:i,quest:q,seating:s,menu:m}=data;
@@ -669,9 +719,9 @@ function drawPreview(){
   const views={
     tasks:()=>planningPreview('tasks'),expenses:()=>planningPreview('expenses'),
     guests:()=>planningPreview('guests'),prep:()=>planningPreview('prep'),
-    'guest-cards':()=>`<h2>Именные карточки</h2><div class="cards">${presentGuests().map(name=>`<div class="card">${esc(name)}</div>`).join('')}</div>`,
-    invitation:()=>`<div class="invitation"><span class="ornament" aria-hidden="true">❦</span><p>${esc(invitationNames()?`Приглашение для: ${invitationNames()}`:i.greeting)}</p>${data.style.photo?`<img class="couple-photo" src="${esc(data.style.photo)}" alt="Фото пары">`: ''}<h2 class="names">${esc(i.names)}</h2><p>${esc(i.message)}</p><p><strong>${esc(date)}</strong></p><p>${esc(i.ceremony)}</p><p>${esc(i.dinner)}</p><span class="ornament" aria-hidden="true">❦</span></div>`,
-    quest:()=>`<h2>${esc(q.title)}</h2>${q.tasks.length?`<p class="screen">Фото добавлено в ${Object.keys(q.photos).length} из ${q.tasks.length} рамок</p><div class="quest">${q.tasks.map((task,index)=>`<article class="slot">${q.photos[index]?`<img class="photo" src="${esc(q.photos[index])}" alt="">`:'<div class="photo">Фото</div>'}<p>${esc(task)}</p><label class="upload">${q.photos[index]?'Заменить фото':'Добавить фото'}<input type="file" accept="image/*" data-photo="${index}" aria-label="Фото для задания ${esc(task)}"></label>${q.photos[index]?`<button class="screen" data-action="remove:${index}">Убрать фото</button>`:''}</article>`).join('')}</div>`:'<p>Выберите темы, чтобы создать доску с заданиями.</p>'}`,
+    'guest-cards':()=>`<h2>Place cards</h2><div class="cards">${presentGuests().map(name=>`<div class="card">${esc(name)}</div>`).join('')}</div>`,
+    invitation:()=>`<div class="invitation"><span class="ornament" aria-hidden="true">❦</span><p>${esc(invitationNames()?`Invitation for: ${invitationNames()}`:i.greeting)}</p>${data.style.photo?`<img class="couple-photo" src="${esc(data.style.photo)}" alt="Couple photo">`: ''}<h2 class="names">${esc(i.names)}</h2><p>${esc(i.message)}</p><p><strong>${esc(date)}</strong></p><p>${esc(i.ceremony)}</p><p>${esc(i.dinner)}</p><span class="ornament" aria-hidden="true">❦</span></div>`,
+    quest:()=>`<h2>${esc(q.title)}</h2>${q.tasks.length?`<p class="screen">Photos added to ${Object.keys(q.photos).length} of ${q.tasks.length} slots</p><div class="quest">${q.tasks.map((task,index)=>`<article class="slot">${q.photos[index]?`<img class="photo" src="${esc(q.photos[index])}" alt="">`:'<div class="photo">Photo</div>'}<p>${esc(task)}</p><label class="upload">${q.photos[index]?'Replace photo':'Add photo'}<input type="file" accept="image/*" data-photo="${index}" aria-label="Photo for task ${esc(task)}"></label>${q.photos[index]?`<button class="screen" data-action="remove:${index}">Remove photo</button>`:''}</article>`).join('')}</div>`:'<p>Choose themes to create a photo quest.</p>'}`,
     seating:()=>seating(s),
     menu:()=>`<span class="ornament" aria-hidden="true">❦</span><h2>${esc(m.title)}</h2><ul class="menu">${lines(m.items).map(line=>{const [item,...price]=line.split('|');return `<li><span>${esc(item.trim())}</span><strong>${esc(price.join('|').trim())}</strong></li>`;}).join('')}</ul><p>${esc(m.footer)}</p>`
   };
@@ -731,8 +781,8 @@ async function shareQuest(){
   }
   shareInput.hidden=false;
   shareInput.value=url.href;
-  try {await navigator.clipboard.writeText(url.href);status.textContent='Ссылка скопирована.';}
-  catch {shareInput.focus();shareInput.select();status.textContent='Скопируйте ссылку из поля.';}
+  try {await navigator.clipboard.writeText(url.href);status.textContent='Link copied.';}
+  catch {shareInput.focus();shareInput.select();status.textContent='Copy the link from the field.';}
 }
 function generate(selected){
   data.quest={...data.quest,selected,tasks:selected.flatMap(theme=>{
@@ -749,8 +799,8 @@ document.addEventListener('click',event=>{
   if(action==='demo'||action==='resume'||action==='setup'){openJournal(action);return;}
   if(action==='seat-alphabet'||action==='seat-list'){generateSeating(action==='seat-alphabet');return;}
   if(action==='generate-menu'){
-    if(data.menu.items.trim()&&!confirm('Заменить текущие пункты антименю подборкой?'))return;
-    data.menu.title=data.invitation.names?`Антименю · ${data.invitation.names}`:'Свадебное антименю';
+    if(data.menu.items.trim()&&!confirm('Replace the current anti-menu items with a new set?'))return;
+    data.menu.title=data.invitation.names?`Anti-menu · ${data.invitation.names}`:'Wedding anti-menu';
     data.menu.items=defaults.menu.items;
     save();draw();return;
   }
@@ -766,7 +816,7 @@ document.addEventListener('click',event=>{
   }
   if(action.startsWith('delete-row:')){
     const index=Number(action.slice(11)), rows=data[tab].rows;
-    if((rows[index].title||rows[index].name)&&!confirm('Удалить эту строку?'))return;
+    if((rows[index].title||rows[index].name)&&!confirm('Delete this row?'))return;
     rows.splice(index,1);if(tab==='guests')invitedSelection.clear();save();draw();return;
   }
   if(action==='task-table'||action==='task-board'){taskView=action.slice(5);draw();return;}
@@ -796,12 +846,12 @@ document.addEventListener('click',event=>{
     const theme=action.slice(6), selected=data.quest.selected;
     if(selected.includes(theme)) selected.splice(selected.indexOf(theme),1);
     else if(selected.length<6) selected.push(theme);
-    else {status.textContent='Можно выбрать максимум 6 тем.';return;}
+    else {status.textContent='Choose up to 6 themes.';return;}
     save();drawEditor();return;
   }
   if(action.startsWith('remove:')){delete data.quest.photos[action.slice(7)];save();drawPreview();return;}
   if(['generate','surprise'].includes(action)){
-    if(Object.keys(data.quest.photos).length&&!confirm('Заменить задания и убрать добавленные фотографии?'))return;
+    if(Object.keys(data.quest.photos).length&&!confirm('Replace the tasks and remove the uploaded photos?'))return;
     if(action==='generate'){generate([...data.quest.selected]);return;}
     const pool=Object.keys(prompts);
     generate(Array.from({length:4},()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0]));
@@ -812,8 +862,8 @@ editor.addEventListener('submit',async event=>{
   event.preventDefault();
   const values=new FormData(event.target);
   const first=values.get('first').trim(),second=values.get('second').trim();
-  if(!first||!second){status.textContent='Впиши оба имени.';return;}
-  data.invitation.names=`${first} и ${second}`;
+  if(!first||!second){status.textContent='Enter both names.';return;}
+  data.invitation.names=`${first} and ${second}`;
   data.invitation.date=values.get('date');
   generateStyle();
   if(isHosted){
@@ -855,7 +905,7 @@ editor.addEventListener('change',event=>{
 editor.addEventListener('input',event=>{
   if(mode==='setup'&&event.target.name){
     const inputs=event.target.form.elements;
-    data.invitation.names=[inputs.first.value.trim(),inputs.second.value.trim()].filter(Boolean).join(' и ');
+    data.invitation.names=[inputs.first.value.trim(),inputs.second.value.trim()].filter(Boolean).join(' and ');
     data.invitation.date=inputs.date.value;
     drawPreview();return;
   }
@@ -865,7 +915,7 @@ editor.addEventListener('input',event=>{
     const planned=['plan','paid','cost'].includes(column);
     const valid=!planned||!value.trim()||/^(\d{1,9})(?:[,.]\d{0,2})?$/.test(value.trim());
     event.target.setAttribute('aria-invalid',String(!valid));
-    if(!valid){status.textContent='Введите сумму в евро с точностью до двух знаков после запятой.';return;}
+    if(!valid){status.textContent='Enter an amount in euros with up to two decimal places.';return;}
     data[tab].rows[Number(row)][column]=value;
     if(column==='reply')event.target.closest('tr').classList.toggle('crossed',value==='no'||value==='absent');
     save();drawPreview();return;
@@ -907,7 +957,7 @@ document.addEventListener('change',async event=>{
     if(data.quest!==board)return;
     board.photos[index]=image;
     save();if(tab==='quest')drawPreview();
-  } catch {status.textContent='Не удалось открыть фото. Попробуйте JPEG, PNG или WebP.';}
+  } catch {status.textContent='Could not open the photo. Try a JPEG, PNG or WebP file.';}
 });
 document.querySelector('#print').addEventListener('click',()=>window.print());
 async function loadSupportLink(){
@@ -929,8 +979,8 @@ async function initialize(){
       mode='guest';
       document.body.classList.add('guest');
       document.body.dataset.mode='guest';
-      document.querySelector('h1').textContent='Свадебный фотоквест';
-      output.textContent='Фотоквест недоступен. Проверьте ссылку у организатора.';
+      document.querySelector('h1').textContent='Wedding photo quest';
+      output.textContent='Photo quest unavailable. Check the link with the organizer.';
       document.querySelector('#print').disabled=true;
       return;
     }
