@@ -2,7 +2,7 @@ import {createServer} from 'node:http';
 import {createHash, randomBytes, randomUUID} from 'node:crypto';
 import {execFile} from 'node:child_process';
 import {mkdir, readFile, rename, writeFile, stat} from 'node:fs/promises';
-import {resolve, sep, extname} from 'node:path';
+import {resolve, sep, extname, relative, isAbsolute} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const port=Number(process.env.PORT||3000);
@@ -10,10 +10,14 @@ const origin=new URL(process.env.JOURNAL_ORIGIN||`http://localhost:${port}`).ori
 const secure=origin.startsWith('https:');
 const development=process.env.JOURNAL_DEV_MAIL==='1' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
 const source=fileURLToPath(new URL('../DreamDayJourneyJournal/wwwroot/',import.meta.url));
-const publicRoot=resolve(process.env.JOURNAL_WEB_ROOT||source);
+const runAsp=process.env.JOURNAL_RUNASP==='1';
+const deploymentRoot=fileURLToPath(new URL('.',import.meta.url));
+const publicRoot=runAsp?resolve(deploymentRoot,'site'):resolve(process.env.JOURNAL_WEB_ROOT||source);
 const servesRazor=publicRoot!==resolve(source);
-const storage=resolve(process.env.JOURNAL_DATA_DIR||'journal-data');
-if(storage===publicRoot||storage.startsWith(publicRoot+sep))throw new Error('Journal data must be outside the web root.');
+const storage=resolve(process.env.JOURNAL_DATA_DIR||(runAsp?resolve(deploymentRoot,'../private/journal-data'):'journal-data'));
+const dataBoundary=runAsp?resolve(deploymentRoot):publicRoot;
+const storageLocation=relative(dataBoundary,storage);
+if(storageLocation===''||(!isAbsolute(storageLocation)&&storageLocation!=='..'&&!storageLocation.startsWith('..'+sep)))throw new Error('Journal data must be outside the web root.');
 const storeFile=resolve(storage,'state.json');
 const staticTypes={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.wasm':'application/wasm','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.dll':'application/octet-stream'};
 const supportUrl=readSupportUrl(process.env.JOURNAL_REVOLUT_SUPPORT_URL);
