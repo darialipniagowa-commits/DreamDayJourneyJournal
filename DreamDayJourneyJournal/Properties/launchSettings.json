@@ -1,6 +1,20 @@
 {
   "$schema": "https://json.schemastore.org/launchsettings.json",
   "profiles": {
+    "Dream Day Journal (local)": {
+      "commandName": "Executable",
+      "executablePath": "node.exe",
+      "workingDirectory": "$(MSBuildProjectDirectory)",
+      "commandLineArgs": "../server/journal.mjs",
+      "launchBrowser": true,
+      "launchUrl": "http://localhost:3000/studio/index.html?create=1",
+      "environmentVariables": {
+        "PORT": "3000",
+        "JOURNAL_ORIGIN": "http://localhost:3000",
+        "JOURNAL_DEV_MAIL": "1",
+        "JOURNAL_RUNASP": "0"
+      }
+    },
     "http": {
       "commandName": "Project",
       "dotnetRunMessages": true,
