@@ -1,6 +1,5 @@
 import {createServer} from 'node:http';
 import {createHash, randomBytes, randomUUID} from 'node:crypto';
-import {execFile} from 'node:child_process';
 import {mkdir, readFile, rename, writeFile, stat} from 'node:fs/promises';
 import {resolve, sep, extname, relative, isAbsolute} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -75,26 +74,30 @@ function allowed(key,maximum,window){
 }
 
 async function sendMail(email,url,invite){
-  if(development){console.log(`[local mail] ${email} ${url}`);return Promise.resolve();}
+  if(development){console.log(`[local mail] ${email} ${url}`);return;}
   const from=normalizeEmail(process.env.JOURNAL_MAIL_FROM);
-  if(!validEmail(from))return Promise.reject(new Error('Set JOURNAL_MAIL_FROM to a configured sender.'));
-  const subject=invite?'Invitation to Dream Day Journey Journal':'Sign in to Dream Day Journey Journal';
-  const apiKey=process.env.JOURNAL_RESEND_API_KEY?.trim();
-  if(apiKey){
-    const response=await fetch('https://api.resend.com/emails',{
-      method:'POST',
-      headers:{Authorization:`Bearer ${apiKey}`,'Content-Type':'application/json'},
-      body:JSON.stringify({from,to:[email],subject,text:url}),
-      signal:AbortSignal.timeout(15000)
-    });
-    if(!response.ok)throw new Error(`Email provider returned HTTP ${response.status}.`);
-    return;
+  const host=process.env.JOURNAL_SMTP_HOST?.trim();
+  const port=Number(process.env.JOURNAL_SMTP_PORT||587);
+  const user=process.env.JOURNAL_SMTP_USER?.trim();
+  const pass=process.env.JOURNAL_SMTP_PASSWORD;
+  if(!validEmail(from)||!host||![465,587].includes(port)||!user||!pass){
+    console.error('Journal SMTP settings are missing or invalid.');
+    throw new Error('Invalid SMTP settings');
   }
-  return new Promise((ok,fail)=>{
-    const child=execFile(process.env.JOURNAL_SENDMAIL||'/usr/sbin/sendmail',['-i','-f',from,email],{timeout:15000},error=>error?fail(error):ok());
-    child.stdin.on('error',()=>{});
-    child.stdin.end(`From: ${from}\r\nTo: ${email}\r\nSubject: ${subject}\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n${url}\r\n`);
+  const {default:nodemailer}=await import('nodemailer');
+  const transport=nodemailer.createTransport({
+    host,port,secure:port===465,requireTLS:port!==465,auth:{user,pass},
+    connectionTimeout:10000,greetingTimeout:10000,socketTimeout:15000
   });
+  const subject=invite?'Invitation to Dream Day Journey Journal':'Sign in to Dream Day Journey Journal';
+  try{
+    await transport.sendMail({from,to:email,subject,text:url});
+  }catch(error){
+    const code=typeof error.code==='string'&&/^[A-Z_]{1,32}$/.test(error.code)?error.code:'unknown';
+    const status=Number.isInteger(error.responseCode)?error.responseCode:'none';
+    console.error(`Journal SMTP delivery failed (code: ${code}, SMTP status: ${status}).`);
+    throw error;
+  }
 }
 
 async function body(req,limit=16384){
