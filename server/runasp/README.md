@@ -2,7 +2,11 @@
 
 Use a Node.js website with the HttpPlatform handler. One Node process serves both the published Blazor files and the journal API on the same origin. Node.js is required on the host. Packaging below uses the .NET 10 SDK and PowerShell.
 
-From the repo root, use a fresh staging directory:
+Download the artifact from **Build RunASP package** and extract it inside the hosting account's `wwwroot`. The top level must contain `web.config`, `journal.mjs`, and `site/` with the published `index.html`. Use the RunASP package for updates. A Blazor-only publish can overwrite the root IIS configuration and make `/journal/session` return HTML.
+
+If a previous deployment has `wwwroot/journal-data`, stop the application and back up that folder. Move it to the hosting account's sibling `private/journal-data` directory before restarting. If that destination already has data, keep both copies and identify the current one before replacing anything.
+
+To build the package manually from the repo root:
 
 ```powershell
 $stage = Join-Path ([System.IO.Path]::GetTempPath()) ([System.Guid]::NewGuid().ToString())
@@ -20,7 +24,7 @@ Configure these environment variables for the website before opening it:
 | Variable | Value |
 |---|---|
 | `JOURNAL_ORIGIN` | Actual public HTTPS origin, with no path, for example `https://your-site.runasp.net`. |
-| `JOURNAL_DATA_DIR` | Absolute writable path in persistent storage outside the IIS website root. Keep it across deployments and back it up. |
+| `JOURNAL_DATA_DIR` | Optional override. Defaults to the hosting account’s sibling `private/journal-data` folder. Any override must be an absolute writable path outside the IIS website root. |
 | `JOURNAL_MAIL_FROM` | Sender email on a domain verified with Resend. |
 | `JOURNAL_RESEND_API_KEY` | Resend sending API key. Store it in the hosting settings. |
 
