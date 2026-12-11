@@ -1,6 +1,8 @@
 # Dream Day Journey Journal
 
-Run from the repository root with Node.js 22 or later. Terminal-only development sign-in requires no npm install or database.
+Install Node.js 22 or later and open the solution in Visual Studio. Select **Dream Day Journal (local)** in the launch profile dropdown and press **F5**. The profile starts the journal server and opens the studio at `http://localhost:3000`. Use a journal name and a test email to create a journal and copy its recovery link. If you also have a terminal instance of the server running on port 3000, stop it before using the profile.
+
+The **http** and **https** profiles start the Blazor frontend for previewing the example. For a terminal-only journal session, run this from the repository root:
 
 ```sh
 JOURNAL_DEV_MAIL=1 node server/journal.mjs
