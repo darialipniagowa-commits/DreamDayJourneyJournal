@@ -129,6 +129,7 @@ body:is([data-mode=demo],[data-mode=personal]) .account{grid-column:1/-1;width:1
       </div>
       <div id="journal-access" hidden>
       <p><a href="index.html">Back to welcome</a></p>
+      <p>After creating your journal, save the private recovery link so you can open it in another browser.</p>
       <form id="create-journal" class="welcome-login">
         <label for="journal-name">Journal name</label>
         <input id="journal-name" name="name" maxlength="120" required>
@@ -137,7 +138,8 @@ body:is([data-mode=demo],[data-mode=personal]) .account{grid-column:1/-1;width:1
         <button class="primary" type="submit">Create journal</button>
       </form>
       <details>
-        <summary>Sign in by email</summary>
+        <summary>Lost your recovery link? Sign in by email</summary>
+        <p>Once signed in, open Recovery link to create a replacement.</p>
         <form id="login-form" class="welcome-login">
         <label for="welcome-email">Email address</label>
         <input id="welcome-email" name="email" type="email" autocomplete="email" required>
@@ -146,7 +148,7 @@ body:is([data-mode=demo],[data-mode=personal]) .account{grid-column:1/-1;width:1
       </details>
       </div>
       <div id="journal-recovery" class="welcome-login" hidden>
-        <label for="recovery-link">Save this private recovery link to open your journal in another browser.</label>
+        <label for="recovery-link">Copy and save this private link. Anyone with the link can open your journal.</label>
         <input id="recovery-link" type="url" readonly>
         <button type="button" id="copy-recovery">Copy link</button>
         <a class="example-link" href="?view=tasks">Open journal</a>
@@ -165,6 +167,16 @@ body:is([data-mode=demo],[data-mode=personal]) .account{grid-column:1/-1;width:1
 <section class="account" hidden aria-label="Journal account">
   <div id="account-actions" hidden><span id="account-email"></span> <button type="button" data-action="logout">Sign out</button></div>
   <form id="partner-form" hidden><label>Partner email address<input name="email" type="email" required></label><button>Invite partner</button></form>
+  <details id="recovery-settings" hidden>
+    <summary>Recovery link</summary>
+    <p>A replacement invalidates the previous link. Copy and save the new link before leaving.</p>
+    <button id="replace-recovery" type="button">Create replacement link</button>
+    <div id="replacement-link-panel" hidden>
+      <label for="replacement-link">Private recovery link</label>
+      <input id="replacement-link" type="url" readonly>
+      <button id="copy-replacement" type="button">Copy link</button>
+    </div>
+  </details>
   <p id="account-status" role="status"></p>
 </section>
 <nav aria-label="Journal sections"></nav>
@@ -328,6 +340,7 @@ function updateAccountControls(){
   document.querySelector('#account-actions').hidden=!accountEmail;
   document.querySelector('#account-email').textContent=accountEmail||'';
   partnerForm.hidden=!(accountEmail&&owner&&mode==='personal');
+  document.querySelector('#recovery-settings').hidden=!(accountEmail&&owner&&personalData);
 }
 
 async function startSession(){
@@ -429,8 +442,8 @@ async function submitEmail(form,path,message,report=value=>accountStatus.textCon
   const submit=form.querySelector('button');
   submit.disabled=true;
   try {
-    await requestJournal(path,'POST',{email:new FormData(form).get('email')});
-    report(message);
+    const result=await requestJournal(path,'POST',{email:new FormData(form).get('email')});
+    report(result.developmentMail?'Open the sign-in link printed in the local server terminal. It expires in 20 minutes.':message);
   } catch(error){report(error.message);}
   finally {submit.disabled=false;}
 }
@@ -450,15 +463,32 @@ createForm.addEventListener('submit',async event=>{
   }catch(error){reportWelcome(error.message);}
   finally{submit.disabled=false;}
 });
-document.querySelector('#copy-recovery').addEventListener('click',async ()=>{
+async function copyRecoveryLink(input,report){
   try{
-    await navigator.clipboard.writeText(recoveryLink.value);
-    reportWelcome('Recovery link copied.');
+    await navigator.clipboard.writeText(input.value);
+    report('Recovery link copied.');
   }catch{
-    recoveryLink.select();
-    reportWelcome('Copy the selected link to save it.');
+    input.focus();
+    input.select();
+    report('Copy the selected link to save it.');
   }
+}
+document.querySelector('#copy-recovery').addEventListener('click',()=>copyRecoveryLink(recoveryLink,reportWelcome));
+const replacementLink=document.querySelector('#replacement-link');
+document.querySelector('#replace-recovery').addEventListener('click',async event=>{
+  const button=event.currentTarget;
+  button.disabled=true;
+  try{
+    const result=await requestJournal('recovery-link','POST',{});
+    replacementLink.value=result.recoveryUrl;
+    document.querySelector('#replacement-link-panel').hidden=false;
+    accountStatus.textContent='Replacement link created. Save it before leaving.';
+    replacementLink.focus();
+  }catch(error){accountStatus.textContent=error.message;}
+  finally{button.disabled=false;}
 });
+document.querySelector('#copy-replacement').addEventListener('click',()=>
+  copyRecoveryLink(replacementLink,message=>accountStatus.textContent=message));
 loginForm.addEventListener('submit',event=>{
   event.preventDefault();
   void submitEmail(loginForm,'request','Check your inbox for the sign-in link. It expires in 20 minutes.',reportWelcome);
