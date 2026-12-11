@@ -125,12 +125,12 @@ body:is([data-mode=demo],[data-mode=personal]) .account{grid-column:1/-1;width:1
       <h1 id="welcome-title"><span>Welcome to the</span> Dream Day Journey Journal</h1>
       <p class="welcome-tagline">Plan your wedding together, one page at a time.</p>
       <div class="welcome-actions">
-        <button class="primary" data-action="resume" id="resume">Sign in to create a new journal</button>
+        <button class="primary" data-action="resume" id="resume">Open my journal</button>
       </div>
       <form id="login-form" class="welcome-login" hidden>
         <label for="welcome-email">Email address</label>
         <input id="welcome-email" name="email" type="email" autocomplete="email" required>
-        <button class="primary" type="submit">Send sign-in link</button>
+        <button class="primary" type="submit">Start my journal</button>
       </form>
       <p class="welcome-status" id="welcome-status" role="status" hidden></p>
       <p id="support-journal" hidden><a rel="noopener noreferrer" target="_blank">Support the journal with Revolut</a></p>
@@ -256,7 +256,7 @@ function reportWelcome(message){
   welcomeStatus.hidden=!message;
 }
 const partnerForm=document.querySelector('#partner-form');
-let accountEmail=null, sessionReady=false, serverEnabled=false, razorPages=false, revision=0, owner=false;
+let accountEmail=null, browserSession=false, sessionReady=false, serverEnabled=false, razorPages=false, revision=0, owner=false;
 let pendingSave=null, saveTimer=null, saving=null;
 
 async function requestJournal(path,method='GET',data){
@@ -269,6 +269,7 @@ async function requestJournal(path,method='GET',data){
 function updateAccountControls(){
   document.querySelector('#account-actions').hidden=!accountEmail;
   document.querySelector('#account-email').textContent=accountEmail||'';
+  document.querySelector('[data-action=logout]').hidden=browserSession;
   partnerForm.hidden=!(accountEmail&&owner&&mode==='personal');
 }
 
@@ -280,6 +281,7 @@ async function startSession(){
     serverEnabled=session.enabled===true;
     razorPages=session.razorPages===true;
     accountEmail=session.email||null;
+    browserSession=session.browserSession===true;
     if(accountEmail){
       const {project}=await requestJournal('project');
       if(project){
@@ -361,9 +363,15 @@ async function submitEmail(form,path,message,report=value=>accountStatus.textCon
   finally {submit.disabled=false;}
 }
 
-loginForm.addEventListener('submit',event=>{
+loginForm.addEventListener('submit',async event=>{
   event.preventDefault();
-  void submitEmail(loginForm,'request','Check your inbox for the sign-in link. It expires in 20 minutes.',reportWelcome);
+  const submit=loginForm.querySelector('button');
+  submit.disabled=true;
+  try {
+    await requestJournal('browser-session','POST',{email:new FormData(loginForm).get('email')});
+    location.search='?view=tasks';
+  } catch(error){reportWelcome(error.message);}
+  finally {submit.disabled=false;}
 });
 partnerForm.addEventListener('submit',event=>{
   event.preventDefault();
