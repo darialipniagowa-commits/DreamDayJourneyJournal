@@ -122,6 +122,7 @@ const cookieToken=req=>req.headers.cookie?.split(';').map(value=>value.trim()).f
 const lookup=(state,token)=>state.sessions[hash(token)]?.email;
 const myProject=(state,email)=>Object.values(state.projects).find(project=>project.owner===email||project.partner===email);
 const signInUrl=token=>new URL('/journal/sign-in?token='+token,origin).href;
+const browserSessionSeconds=400*24*60*60;
 const tokenPattern=/^[A-Za-z0-9_-]{43}$/;
 
 async function api(req,res,url){
@@ -129,6 +130,19 @@ async function api(req,res,url){
   const path=url.pathname;
   if(method==='GET'&&path==='/journal/support')return json(res,200,{url:supportUrl});
   if(method!=='GET'&&req.headers.origin!==origin)return json(res,403,{error:'Origin rejected'});
+  if(method==='POST'&&path==='/journal/browser-session'){
+    const email=normalizeEmail((await body(req))?.email);
+    if(!validEmail(email))return json(res,400,{error:'Enter a valid email address.'});
+    const result=await transaction(state=>{
+      if(lookup(state,cookieToken(req)))return outcome(200,{ok:true});
+      if(!allowed('browser-session:'+req.socket.remoteAddress,30,15*minute))
+        return outcome(429,{error:'Too many attempts. Try again in 15 minutes.'});
+      const token=secret();
+      state.sessions[hash(token)]={email:'browser:'+randomUUID(),label:email,expires:Date.now()+browserSessionSeconds*1000};
+      return outcome(200,{ok:true},true,{'Set-Cookie':cookie(token,browserSessionSeconds)});
+    });
+    return json(res,result.status,result.value,result.headers);
+  }
   if(method==='POST'&&path==='/journal/request'){
     const email=normalizeEmail((await body(req))?.email);
     if(!validEmail(email))return json(res,400,{error:'Введите действительный email.'});
@@ -188,7 +202,15 @@ async function api(req,res,url){
   const input=method==='POST'||method==='PUT'?await body(req,path==='/journal/project'?maxBody:16384):null;
   const result=await transaction(state=>{
     const token=cookieToken(req),email=lookup(state,token);
-    if(path==='/journal/session'&&method==='GET')return outcome(200,{enabled:true,email:email||null,razorPages:servesRazor});
+    if(path==='/journal/session'&&method==='GET'){
+      const session=state.sessions[hash(token)];
+      const value={enabled:true,email:session?.label||email||null,razorPages:servesRazor,browserSession:!!session?.label};
+      if(session?.label&&session.expires-Date.now() < (browserSessionSeconds-7*24*60*60)*1000){
+        session.expires=Date.now()+browserSessionSeconds*1000;
+        return outcome(200,value,true,{'Set-Cookie':cookie(token,browserSessionSeconds)});
+      }
+      return outcome(200,value);
+    }
     if(!email)return outcome(401,{error:'Войдите в журнал.'});
     if(path==='/journal/logout'&&method==='POST'){
       delete state.sessions[hash(token)];
