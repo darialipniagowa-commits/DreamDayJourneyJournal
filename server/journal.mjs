@@ -266,7 +266,7 @@ async function serve(req,res){
   if(!(await stat(path).catch(()=>null))?.isFile()&&['/create-board','/wedding-demo','/guests'].includes(url.pathname.replace(/\/$/,'')))path=resolve(publicRoot,'index.html');
   const content=await readFile(path).catch(error=>{if(error.code==='ENOENT')return null;throw error;});
   if(!content)return json(res,404,{error:'Not found'});
-  res.writeHead(200,{'Content-Type':staticTypes[extname(path)]||'application/octet-stream'});
+  res.writeHead(200,{'Content-Type':staticTypes[extname(path)]||'application/octet-stream','Cache-Control':'no-cache'});
   res.end(req.method==='HEAD'?undefined:content);
 }
 
