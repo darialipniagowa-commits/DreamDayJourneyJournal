@@ -14,15 +14,15 @@
         <h1 id="welcome-title"><span>Welcome to the</span> Dream Day Journey Journal</h1>
         <p class="tagline">Plan your wedding together, one page at a time.</p>
         <div class="actions">
-            <button type="button" class="primary" @onclick="OpenJournalAsync">Sign in to create a new journal</button>
+            <button type="button" class="primary" @onclick="OpenJournalAsync">Open my journal</button>
         </div>
 
         @if (showEmail)
         {
-            <form class="sign-in" @onsubmit="SendEmailAsync" @onsubmit:preventDefault>
+            <form class="sign-in" @onsubmit="StartBrowserSessionAsync" @onsubmit:preventDefault>
                 <label for="welcome-email">Email address</label>
                 <input id="welcome-email" type="email" autocomplete="email" required @bind="email" />
-                <button type="submit" class="primary" disabled="@busy">Send sign-in link</button>
+                <button type="submit" class="primary" disabled="@busy">Start my journal</button>
             </form>
         }
         @if (message is not null)
@@ -90,21 +90,25 @@
         }
     }
 
-    private async Task SendEmailAsync()
+    private async Task StartBrowserSessionAsync()
     {
         if (busy) return;
 
         busy = true;
         try
         {
-            using var response = await Http.PostAsJsonAsync("journal/request", new { email });
-            message = response.IsSuccessStatusCode
-                ? "Check your inbox for the sign-in link. It expires in 20 minutes."
-                : (await response.Content.ReadFromJsonAsync<JournalError>())?.Error ?? "Could not send the sign-in link.";
+            using var response = await Http.PostAsJsonAsync("journal/browser-session", new { email });
+            if (response.IsSuccessStatusCode)
+            {
+                Navigation.NavigateTo("studio/index.html?view=tasks", forceLoad: true);
+                return;
+            }
+
+            message = (await response.Content.ReadFromJsonAsync<JournalError>())?.Error ?? "Could not open your journal.";
         }
         catch (Exception exception) when (exception is HttpRequestException or System.Text.Json.JsonException)
         {
-            message = "Could not send the sign-in link. Please try again.";
+            message = "Could not open your journal. Please try again.";
         }
         finally
         {
