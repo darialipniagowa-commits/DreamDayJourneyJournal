@@ -152,9 +152,9 @@ async function api(req,res,url){
   }
   if(method==='POST'&&path==='/journal/request'){
     const email=normalizeEmail((await body(req))?.email);
-    if(!validEmail(email))return json(res,400,{error:'Введите действительный email.'});
+    if(!validEmail(email))return json(res,400,{error:'Enter a valid email address.'});
     if(!allowed('ip:'+req.socket.remoteAddress,15,15*minute)||!allowed('mail:'+email,4,15*minute))
-      return json(res,429,{error:'Попробуйте снова через 15 минут.'});
+      return json(res,429,{error:'Try again in 15 minutes.'});
     const token=secret();
     await transaction(state=>{
       state.tokens[hash(token)]={email,expires:Date.now()+20*minute};
@@ -162,40 +162,40 @@ async function api(req,res,url){
     });
     try{await sendMail(email,signInUrl(token),false);}
     catch{await transaction(state=>{delete state.tokens[hash(token)];return {write:true};});
-      return json(res,503,{error:'Почта временно недоступна.'});}
+      return json(res,503,{error:'Email is temporarily unavailable.'});}
     return json(res,200,{ok:true});
   }
   if(method==='GET'&&path.startsWith('/journal/guest/')){
     const token=path.slice('/journal/guest/'.length);
-    if(!tokenPattern.test(token))return json(res,404,{error:'Фотоквест не найден.'});
+    if(!tokenPattern.test(token))return json(res,404,{error:'Photo quest not found.'});
     const result=await transaction(state=>{
       const project=Object.values(state.projects).find(item=>item.guestQuest?.token===token);
-      return project?outcome(200,project.guestQuest.content):outcome(404,{error:'Фотоквест не найден.'});
+      return project?outcome(200,project.guestQuest.content):outcome(404,{error:'Photo quest not found.'});
     });
     return json(res,result.status,result.value);
   }
   if(path==='/journal/sign-in'){
     if(method==='GET'){
       const token=url.searchParams.get('token')||'';
-      if(!tokenPattern.test(token))return json(res,400,{error:'Ссылка недействительна.'});
+      if(!tokenPattern.test(token))return json(res,400,{error:'This link is invalid.'});
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store',
         'Referrer-Policy':'no-referrer',
         'Content-Security-Policy':"default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"});
-      return res.end(`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Войти в свадебный журнал</title><h1>Войти в свадебный журнал</h1><form action="/journal/sign-in" method="post"><input type="hidden" name="token" value="${token}"><button type="submit">Подтвердить вход</button></form></html>`);
+      return res.end(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Sign in to your wedding journal</title><h1>Sign in to your wedding journal</h1><form action="/journal/sign-in" method="post"><input type="hidden" name="token" value="${token}"><button type="submit">Confirm sign-in</button></form></html>`);
     }
     if(method==='POST'){
       const {token}=await body(req)||{};
-      if(typeof token!=='string'||!tokenPattern.test(token))return json(res,400,{error:'Ссылка недействительна.'});
+      if(typeof token!=='string'||!tokenPattern.test(token))return json(res,400,{error:'This link is invalid.'});
       const result=await transaction(state=>{
         const tokenHash=hash(token);
         const recoveryProject=Object.values(state.projects).find(project=>project.recoveryHash===tokenHash);
         const entry=state.tokens[tokenHash]||(recoveryProject?{email:recoveryProject.owner}:null);
-        if(!entry)return outcome(410,{error:'Ссылка уже использована или срок её действия истёк.'});
+        if(!entry)return outcome(410,{error:'This link has expired or has already been used.'});
         if(entry.project){
           const project=state.projects[entry.project];
           const existing=myProject(state,entry.email);
           if(!project||project.invited!==entry.email||(existing&&existing.id!==project.id))
-            return outcome(409,{error:'Это приглашение больше не действует.'});
+            return outcome(409,{error:'This invitation is no longer valid.'});
           project.partner=entry.email;
           delete project.invited;
         }
@@ -213,7 +213,7 @@ async function api(req,res,url){
   const result=await transaction(state=>{
     const token=cookieToken(req),email=lookup(state,token);
     if(path==='/journal/session'&&method==='GET')return outcome(200,{enabled:true,email:email||null,razorPages:servesRazor});
-    if(!email)return outcome(401,{error:'Войдите в журнал.'});
+    if(!email)return outcome(401,{error:'Sign in to your journal.'});
     if(path==='/journal/logout'&&method==='POST'){
       delete state.sessions[hash(token)];
       return outcome(200,{ok:true},true,{'Set-Cookie':cookie('',0)});
@@ -223,26 +223,26 @@ async function api(req,res,url){
       if(method==='GET')return outcome(200,{project:project?{data:project.data,revision:project.revision,owner:project.owner===email}:null});
       const journal=input?.data;
       if(!journal||typeof journal!=='object'||Array.isArray(journal)||typeof journal.invitation?.names!=='string'||!journal.invitation.names.trim())
-        return outcome(400,{error:'Укажите имена пары.'});
+        return outcome(400,{error:'Enter the couple names.'});
       if(method==='POST'){
-        if(project)return outcome(409,{error:'У этого аккаунта уже есть журнал.'});
+        if(project)return outcome(409,{error:'This account already has a journal.'});
         const id=randomUUID();
         state.projects[id]={id,owner:email,data:journal,revision:1};
         return outcome(201,{revision:1,owner:true},true);
       }
       if(method==='PUT'){
-        if(!project)return outcome(404,{error:'Журнал не найден.'});
-        if(input.revision!==project.revision)return outcome(409,{error:'Журнал изменился на другом устройстве. Скопируйте нужные правки и обновите страницу.'});
+        if(!project)return outcome(404,{error:'Journal not found.'});
+        if(input.revision!==project.revision)return outcome(409,{error:'The journal was updated on another device. Copy your unsaved changes, then refresh.'});
         project.data=journal;
         return outcome(200,{revision:++project.revision},true);
       }
     }
     if(path==='/journal/guest-link'&&method==='POST'){
-      if(!project)return outcome(404,{error:'Журнал не найден.'});
+      if(!project)return outcome(404,{error:'Journal not found.'});
       const {title,tasks,style}=input||{};
       if(typeof title!=='string'||title.length>300||!Array.isArray(tasks)||!tasks.length||
         tasks.length>12||!tasks.every(task=>typeof task==='string'&&task.length<=300))
-        return outcome(400,{error:'Сначала создайте задания фотоквеста.'});
+        return outcome(400,{error:'Generate photo quest tasks first.'});
       const publicStyle=Object.fromEntries(['preset','paper','ink','line','font','frame','motif']
         .filter(field=>typeof style?.[field]==='string'&&style[field].length<=40)
         .map(field=>[field,style[field]]));
@@ -251,25 +251,25 @@ async function api(req,res,url){
       return outcome(200,{token},true);
     }
     if(path==='/journal/invite'&&method==='POST'){
-      if(!project||project.owner!==email)return outcome(403,{error:'Приглашение может отправить владелец журнала.'});
+      if(!project||project.owner!==email)return outcome(403,{error:'Only the journal owner can send an invitation.'});
       const partner=normalizeEmail(input?.email);
-      if(!validEmail(partner)||partner===email)return outcome(400,{error:'Введите email второго партнёра.'});
-      if(project.partner||myProject(state,partner))return outcome(409,{error:'К журналу уже подключён партнёр или у этого email есть свой журнал.'});
-      if(!allowed('invite:'+email,6,60*minute))return outcome(429,{error:'Попробуйте снова позже.'});
+      if(!validEmail(partner)||partner===email)return outcome(400,{error:'Enter your partner email address.'});
+      if(project.partner||myProject(state,partner))return outcome(409,{error:'This journal already has a partner or that email is linked to another journal.'});
+      if(!allowed('invite:'+email,6,60*minute))return outcome(429,{error:'Try again later.'});
       const token=secret();
       for(const [id,entry] of Object.entries(state.tokens))if(entry.project===project.id)delete state.tokens[id];
       project.invited=partner;
       state.tokens[hash(token)]={email:partner,project:project.id,expires:Date.now()+24*60*minute};
       return {...outcome(200,{ok:true},true),mail:{partner,token}};
     }
-    return outcome(404,{error:'Не найдено.'});
+    return outcome(404,{error:'Not found.'});
   });
   if(result.mail){
     const {partner,token}=result.mail;
     try{await sendMail(partner,signInUrl(token),true);}
     catch{
       await transaction(state=>{delete state.tokens[hash(token)];return {write:true};});
-      return json(res,503,{error:'Почта временно недоступна.'});
+      return json(res,503,{error:'Email is temporarily unavailable.'});
     }
   }
   return json(res,result.status,result.value,result.headers);
@@ -296,5 +296,5 @@ async function serve(req,res){
 
 createServer((req,res)=>serve(req,res).catch(error=>{
   if(!error.status)console.error(error.message);
-  if(!res.headersSent)json(res,error.status||500,{error:error.status?'Некорректный запрос.':'Ошибка сервера.'});
+  if(!res.headersSent)json(res,error.status||500,{error:error.status?'Invalid request.':'Server error.'});
 })).listen(port,development?'127.0.0.1':'0.0.0.0',()=>console.log(`Journal: ${origin}`));
