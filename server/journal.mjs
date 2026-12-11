@@ -163,7 +163,7 @@ async function api(req,res,url){
     try{await sendMail(email,signInUrl(token),false);}
     catch{await transaction(state=>{delete state.tokens[hash(token)];return {write:true};});
       return json(res,503,{error:'Email is temporarily unavailable.'});}
-    return json(res,200,{ok:true});
+    return json(res,200,{ok:true,developmentMail:development});
   }
   if(method==='GET'&&path.startsWith('/journal/guest/')){
     const token=path.slice('/journal/guest/'.length);
@@ -219,6 +219,12 @@ async function api(req,res,url){
       return outcome(200,{ok:true},true,{'Set-Cookie':cookie('',0)});
     }
     const project=myProject(state,email);
+    if(path==='/journal/recovery-link'&&method==='POST'){
+      if(!project||project.owner!==email)return outcome(403,{error:'Only the journal owner can replace the recovery link.'});
+      const recovery=secret();
+      project.recoveryHash=hash(recovery);
+      return outcome(200,{recoveryUrl:signInUrl(recovery)},true);
+    }
     if(path==='/journal/project'){
       if(method==='GET')return outcome(200,{project:project?{data:project.data,revision:project.revision,owner:project.owner===email}:null});
       const journal=input?.data;
