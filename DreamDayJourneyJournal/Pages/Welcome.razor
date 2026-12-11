@@ -14,17 +14,9 @@
         <h1 id="welcome-title"><span>Welcome to the</span> Dream Day Journey Journal</h1>
         <p class="tagline">Plan your wedding together, one page at a time.</p>
         <div class="actions">
-            <button type="button" class="primary" @onclick="OpenJournalAsync">Sign in to create a new journal</button>
+            <button type="button" class="primary" @onclick="OpenJournalAsync">Open or create a journal</button>
         </div>
 
-        @if (showEmail)
-        {
-            <form class="sign-in" @onsubmit="SendEmailAsync" @onsubmit:preventDefault>
-                <label for="welcome-email">Email address</label>
-                <input id="welcome-email" type="email" autocomplete="email" required @bind="email" />
-                <button type="submit" class="primary" disabled="@busy">Send sign-in link</button>
-            </form>
-        }
         @if (message is not null)
         {
             <p class="message" role="status">@message</p>
@@ -46,11 +38,8 @@
     [SupplyParameterFromQuery(Name = "demo")]
     public string? Demo { get; set; }
 
-    private string email = "";
     private string? support;
     private string? message;
-    private bool showEmail;
-    private bool busy;
 
     protected override async Task OnInitializedAsync()
     {
@@ -75,14 +64,13 @@
         try
         {
             var session = await Http.GetFromJsonAsync<JournalSession>("journal/session");
-            if (!string.IsNullOrEmpty(session?.Email))
+            if (session?.Enabled == true)
             {
-                Navigation.NavigateTo("studio/index.html?view=tasks", forceLoad: true);
+                Navigation.NavigateTo("studio/index.html?create=1", forceLoad: true);
                 return;
             }
 
-            showEmail = session?.Enabled == true;
-            message = showEmail ? null : "Sign-in requires the journal server.";
+            message = "Sign-in requires the journal server.";
         }
         catch (Exception exception) when (exception is HttpRequestException or System.Text.Json.JsonException)
         {
@@ -90,29 +78,6 @@
         }
     }
 
-    private async Task SendEmailAsync()
-    {
-        if (busy) return;
-
-        busy = true;
-        try
-        {
-            using var response = await Http.PostAsJsonAsync("journal/request", new { email });
-            message = response.IsSuccessStatusCode
-                ? "Check your inbox for the sign-in link. It expires in 20 minutes."
-                : (await response.Content.ReadFromJsonAsync<JournalError>())?.Error ?? "Could not send the sign-in link.";
-        }
-        catch (Exception exception) when (exception is HttpRequestException or System.Text.Json.JsonException)
-        {
-            message = "Could not send the sign-in link. Please try again.";
-        }
-        finally
-        {
-            busy = false;
-        }
-    }
-
-    private sealed record JournalSession(bool Enabled, string? Email);
+    private sealed record JournalSession(bool Enabled);
     private sealed record SupportLink(string? Url);
-    private sealed record JournalError(string? Error);
 }

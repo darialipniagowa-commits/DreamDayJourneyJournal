@@ -132,6 +132,24 @@ async function api(req,res,url){
   const path=url.pathname;
   if(method==='GET'&&path==='/journal/support')return json(res,200,{url:supportUrl});
   if(method!=='GET'&&req.headers.origin!==origin)return json(res,403,{error:'Origin rejected'});
+  if(method==='POST'&&path==='/journal/create'){
+    const input=await body(req);
+    const email=normalizeEmail(input?.email);
+    const name=typeof input?.name==='string'?input.name.trim():'';
+    if(!validEmail(email)||!name||name.length>120)
+      return json(res,400,{error:'Enter a journal name and a valid email address.'});
+    if(!allowed('create:'+req.socket.remoteAddress,10,15*minute))
+      return json(res,429,{error:'Try again in 15 minutes.'});
+    const result=await transaction(state=>{
+      if(myProject(state,email))
+        return outcome(409,{error:'This email is already in use. Open your saved recovery link or request an email sign-in link.'});
+      const id=randomUUID(), recovery=secret(), session=secret(), seconds=30*24*60*60;
+      state.projects[id]={id,owner:email,data:{invitation:{names:name}},revision:1,recoveryHash:hash(recovery)};
+      state.sessions[hash(session)]={email,expires:Date.now()+seconds*1000};
+      return outcome(201,{recoveryUrl:signInUrl(recovery)},true,{'Set-Cookie':cookie(session,seconds)});
+    });
+    return json(res,result.status,result.value,result.headers);
+  }
   if(method==='POST'&&path==='/journal/request'){
     const email=normalizeEmail((await body(req))?.email);
     if(!validEmail(email))return json(res,400,{error:'Введите действительный email.'});
@@ -161,6 +179,7 @@ async function api(req,res,url){
       const token=url.searchParams.get('token')||'';
       if(!tokenPattern.test(token))return json(res,400,{error:'Ссылка недействительна.'});
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store',
+        'Referrer-Policy':'no-referrer',
         'Content-Security-Policy':"default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"});
       return res.end(`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Войти в свадебный журнал</title><h1>Войти в свадебный журнал</h1><form action="/journal/sign-in" method="post"><input type="hidden" name="token" value="${token}"><button type="submit">Подтвердить вход</button></form></html>`);
     }
@@ -168,7 +187,9 @@ async function api(req,res,url){
       const {token}=await body(req)||{};
       if(typeof token!=='string'||!tokenPattern.test(token))return json(res,400,{error:'Ссылка недействительна.'});
       const result=await transaction(state=>{
-        const entry=state.tokens[hash(token)];
+        const tokenHash=hash(token);
+        const recoveryProject=Object.values(state.projects).find(project=>project.recoveryHash===tokenHash);
+        const entry=state.tokens[tokenHash]||(recoveryProject?{email:recoveryProject.owner}:null);
         if(!entry)return outcome(410,{error:'Ссылка уже использована или срок её действия истёк.'});
         if(entry.project){
           const project=state.projects[entry.project];
@@ -178,7 +199,7 @@ async function api(req,res,url){
           project.partner=entry.email;
           delete project.invited;
         }
-        delete state.tokens[hash(token)];
+        delete state.tokens[tokenHash];
         delete state.sessions[hash(cookieToken(req))];
         const session=secret(), seconds=30*24*60*60;
         state.sessions[hash(session)]={email:entry.email,expires:Date.now()+seconds*1000};

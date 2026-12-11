@@ -125,13 +125,31 @@ body:is([data-mode=demo],[data-mode=personal]) .account{grid-column:1/-1;width:1
       <h1 id="welcome-title"><span>Welcome to the</span> Dream Day Journey Journal</h1>
       <p class="welcome-tagline">Plan your wedding together, one page at a time.</p>
       <div class="welcome-actions">
-        <button class="primary" data-action="resume" id="resume">Sign in to create a new journal</button>
+        <button class="primary" data-action="resume" id="resume">Open or create a journal</button>
       </div>
-      <form id="login-form" class="welcome-login" hidden>
+      <div id="journal-access" hidden>
+      <form id="create-journal" class="welcome-login">
+        <label for="journal-name">Journal name</label>
+        <input id="journal-name" name="name" maxlength="120" required>
+        <label for="create-email">Email address</label>
+        <input id="create-email" name="email" type="email" autocomplete="email" required>
+        <button class="primary" type="submit">Create journal</button>
+      </form>
+      <details>
+        <summary>Sign in by email</summary>
+        <form id="login-form" class="welcome-login">
         <label for="welcome-email">Email address</label>
         <input id="welcome-email" name="email" type="email" autocomplete="email" required>
         <button class="primary" type="submit">Send sign-in link</button>
       </form>
+      </details>
+      </div>
+      <div id="journal-recovery" class="welcome-login" hidden>
+        <label for="recovery-link">Save this private recovery link to open your journal in another browser.</label>
+        <input id="recovery-link" type="url" readonly>
+        <button type="button" id="copy-recovery">Copy link</button>
+        <a class="example-link" href="?view=tasks">Open journal</a>
+      </div>
       <p class="welcome-status" id="welcome-status" role="status" hidden></p>
       <p id="support-journal" hidden><a rel="noopener noreferrer" target="_blank">Support the journal with Revolut</a></p>
     </div>
@@ -248,6 +266,10 @@ if(isHosted)personalData=null;
 const account=document.querySelector('.account');
 const accountStatus=document.querySelector('#account-status');
 const loginForm=document.querySelector('#login-form');
+const journalAccess=document.querySelector('#journal-access');
+const createForm=document.querySelector('#create-journal');
+const recoveryPanel=document.querySelector('#journal-recovery');
+const recoveryLink=document.querySelector('#recovery-link');
 const welcomeStatus=document.querySelector('#welcome-status');
 const welcomeButtons=document.querySelectorAll('.welcome-actions button');
 
@@ -295,6 +317,7 @@ async function startSession(){
     sessionReady=true;
     for(const button of welcomeButtons)button.disabled=false;
   }
+  if(new URLSearchParams(location.search).has('create'))openJournal('resume');
   if(accountEmail){
     account.hidden=false;
     updateAccountControls();
@@ -316,8 +339,9 @@ function openJournal(action){
     if(!serverEnabled){reportWelcome('Sign-in requires the journal server. You can still open the example.');return;}
     if(!accountEmail){
       reportWelcome('');
-      loginForm.hidden=false;
-      loginForm.elements.email.focus();
+      if(!recoveryPanel.hidden)return;
+      journalAccess.hidden=false;
+      createForm.elements.name.focus();
       return;
     }
     account.hidden=false;
@@ -361,6 +385,30 @@ async function submitEmail(form,path,message,report=value=>accountStatus.textCon
   finally {submit.disabled=false;}
 }
 
+createForm.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const submit=createForm.querySelector('button');
+  submit.disabled=true;
+  const fields=new FormData(createForm);
+  try{
+    const result=await requestJournal('create','POST',{name:fields.get('name'),email:fields.get('email')});
+    recoveryLink.value=result.recoveryUrl;
+    journalAccess.hidden=true;
+    recoveryPanel.hidden=false;
+    reportWelcome('');
+    recoveryLink.focus();
+  }catch(error){reportWelcome(error.message);}
+  finally{submit.disabled=false;}
+});
+document.querySelector('#copy-recovery').addEventListener('click',async ()=>{
+  try{
+    await navigator.clipboard.writeText(recoveryLink.value);
+    reportWelcome('Recovery link copied.');
+  }catch{
+    recoveryLink.select();
+    reportWelcome('Copy the selected link to save it.');
+  }
+});
 loginForm.addEventListener('submit',event=>{
   event.preventDefault();
   void submitEmail(loginForm,'request','Check your inbox for the sign-in link. It expires in 20 minutes.',reportWelcome);
